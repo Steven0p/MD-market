@@ -64,7 +64,7 @@ function createWindow() {
     autoHideMenuBar: true,
     backgroundColor: '#f1f5f9',
     title: 'MD Market POS',
-    icon: path.join(__dirname, '../build/icon.png'),
+    icon: path.join(WEB_ROOT, 'icon-512.png'), // in resources/web: build/ is not packaged
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,

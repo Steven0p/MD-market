@@ -167,7 +167,7 @@ Tan sa yo se tan sèvè a pran pou kalkile rapò a. Rezo magazen an ajoute kèk 
 | Linux (Debian, Ubuntu, Parrot) | `MD-Market-POS-0.1.0-amd64.deb` | Teste: `apt` jwenn tout depandans yo, aplikasyon an demare, kès + jesyon mache |
 | Linux (lòt) | `MD-Market-POS-0.1.0-x86_64.AppImage` | Konpile; menm aplikasyon ak `.deb` la |
 | Windows 10/11 | `MD-Market-POS-0.1.0-win-x64.zip` | Konpile, **poko lanse sou yon vrè Windows**. Enstalatè NSIS: fò l konpile sou Windows |
-| Android 8+ | `app-debug.apk` (5,1 Mo) | Konpile epi verifye (`aapt2`, `apksigner`): pakè `ht.mdmarket.pos` 0.1.0, targetSdk 37, siyati v2 (kle debug), `allowBackup=false`, plugin `MdPrinter` ladan l, paj web la se menm vèsyon an (ak enpòtasyon an). **Poko enstale sou yon vrè tablèt** (pa gen aparèy ni emilatè isit la). Vèsyon siyen pou magazen an: `npm run apk:release` ak kle a |
+| Android 8+ | `app-debug.apk` (5,7 Mo) | Konpile epi verifye (`aapt2`, `apksigner`): pakè `ht.mdmarket.pos` 0.1.0, targetSdk 37, siyati v2 (kle debug), `allowBackup=false`, plugin `MdPrinter` ladan l, paj web la se menm vèsyon an (ak enpòtasyon an). **Poko enstale sou yon vrè tablèt** (pa gen aparèy ni emilatè isit la). Vèsyon siyen pou magazen an: `npm run apk:release` ak kle a |
 | iOS | — | Pa fèt: bezwen yon Mac |
 
 ---

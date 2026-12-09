@@ -22,8 +22,9 @@ win:
       arch: [x64]
   artifactName: MD-Market-POS-${version}-win-${arch}.${ext}
   icon: build/icon.png
-  # Pa gen sètifika siyati: Windows SmartScreen ap mande konfimasyon premye fwa.
-  signAndEditExecutable: false
+  # Pa gen sètifika siyati: Windows SmartScreen ap mande konfimasyon premye fwa. Ikòn ak enfòmasyon .exe la
+  # mete kanmenm (se pou sa se pa signAndEditExecutable).
+  signExecutable: false
 nsis:
   oneClick: false
   perMachine: true
@@ -37,7 +38,8 @@ linux:
   executableName: mdmarket-pos
   syncDesktopName: true
   category: Office
-  icon: build/icon.png
+  # Plizyè gwosè (16–512): meni Linux yo pa chèche ikòn 1024.
+  icon: build/icons
   maintainer: MD Market
   artifactName: MD-Market-POS-${version}-${arch}.${ext}
 # Debian / Ubuntu / Parrot: sudo apt install ./MD-Market-POS-<vèsyon>-amd64.deb

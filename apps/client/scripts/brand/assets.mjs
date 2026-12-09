@@ -1,7 +1,7 @@
 // Builds every logo file the apps use from the SVGs in ./svg (made by logo.py):
 //   client  src/assets/brand/*.svg, logo-pdf.png · public/ favicon, icons, manifest icons
 //           src/lib/receipt-logo.ts (1-bit bitmap for ESC/POS printers, halftone gray M)
-//   desktop apps/desktop/build/icon.png
+//   desktop apps/desktop/build/icon.png · build/icons/*.png (Linux menu)
 //   android mipmap-*/ic_launcher*.png, drawable*/splash.png
 // SVGs are drawn on a canvas in Firefox (playwright-core), so every size is rendered sharp, not scaled
 // from one PNG, and keeps its transparency.
@@ -131,6 +131,10 @@ ${lines},
 
   // ---------------------------------------------------------------- desktop (Electron)
   await render(join(apps, 'desktop/build/icon.png'), 1024, 1024, 'logo-icon.svg');
+  // Linux menus only look up the standard hicolor sizes (no 1024). The full mark is unreadable when tiny.
+  for (const n of [16, 24, 32, 48, 64, 128, 256, 512]) {
+    await render(join(apps, `desktop/build/icons/${n}x${n}.png`), n, n, n <= 32 ? 'favicon.svg' : 'logo-icon.svg');
+  }
 
   // ---------------------------------------------------------------- android
   const res = join(apps, 'mobile/android/app/src/main/res');
