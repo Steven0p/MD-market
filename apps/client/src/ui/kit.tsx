@@ -9,7 +9,7 @@ export { cx };
 // ---------------------------------------------------------------- Button
 type Variant = 'primary' | 'pay' | 'secondary' | 'danger' | 'ghost';
 const variants: Record<Variant, string> = {
-  primary: 'bg-blue-600 text-white hover:bg-blue-700 disabled:bg-blue-300',
+  primary: 'bg-brand-600 text-white hover:bg-brand-700 disabled:bg-brand-300',
   pay: 'bg-emerald-600 text-white hover:bg-emerald-700 disabled:bg-emerald-300',
   secondary: 'bg-white text-slate-800 border border-slate-300 hover:bg-slate-50 disabled:text-slate-400',
   danger: 'bg-rose-600 text-white hover:bg-rose-700 disabled:bg-rose-300',
@@ -123,7 +123,7 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 
 /** Border, colours and focus ring only: add the size classes yourself (cx joins, it does not merge). */
 export const fieldClass =
-  'rounded-xl border border-slate-300 bg-white px-3 text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200';
+  'rounded-xl border border-slate-300 bg-white px-3 text-slate-900 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-200';
 
 export const inputClass = `${fieldClass} h-12 w-full text-lg`;
 
@@ -188,7 +188,7 @@ export function Alert({ tone = 'error', children }: { tone?: 'error' | 'warn' | 
     error: 'border-rose-200 bg-rose-50 text-rose-800',
     warn: 'border-amber-200 bg-amber-50 text-amber-900',
     ok: 'border-emerald-200 bg-emerald-50 text-emerald-800',
-    info: 'border-blue-200 bg-blue-50 text-blue-800',
+    info: 'border-brand-200 bg-brand-50 text-brand-800',
   };
   return <div className={cx('rounded-xl border px-4 py-3 text-sm', tones[tone])}>{children}</div>;
 }
@@ -240,7 +240,7 @@ export function PinPad({
     <div className="mx-auto w-72">
       <div className="mb-4 flex h-12 items-center justify-center gap-3">
         {Array.from({ length: 6 }, (_, i) => (
-          <span key={i} className={cx('h-4 w-4 rounded-full', i < pin.length ? 'bg-slate-800' : 'bg-slate-200')} />
+          <span key={i} className={cx('h-4 w-4 rounded-full', i < pin.length ? 'bg-brand-700' : 'bg-slate-200')} />
         ))}
       </div>
       {error && <p className="mb-3 text-center text-sm font-medium text-rose-600">{error}</p>}

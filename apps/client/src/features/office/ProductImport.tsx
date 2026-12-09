@@ -178,12 +178,12 @@ export function ProductImportDialog({ categories, onClose, onDone }: { categorie
             onDrop={onDrop}
             className={cx(
               'flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed px-4 py-8 text-center',
-              dragging ? 'border-blue-500 bg-blue-50' : 'border-slate-300 hover:border-blue-400 hover:bg-slate-50',
+              dragging ? 'border-brand-500 bg-brand-50' : 'border-slate-300 hover:border-brand-400 hover:bg-slate-50',
               stage && 'pointer-events-none opacity-60',
             )}
           >
-            <Icon name="file-import" className="text-4xl text-blue-600" />
-            <span className="text-base font-semibold text-blue-700">{stage ? t(`office.import.${stage}` as MessageKey) : t('office.import.choose')}</span>
+            <Icon name="file-import" className="text-4xl text-brand-600" />
+            <span className="text-base font-semibold text-brand-700">{stage ? t(`office.import.${stage}` as MessageKey) : t('office.import.choose')}</span>
             {!stage && <span className="text-sm text-slate-500">{t('office.import.drop')}</span>}
             <input
               type="file"

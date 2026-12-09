@@ -106,7 +106,7 @@ export function ProductsPage() {
         ]}
       >
         {items.map((p) => (
-          <tr key={p.id} className={cx('cursor-pointer hover:bg-blue-50/50', !p.active && 'opacity-50')} onClick={() => setEditing(p)}>
+          <tr key={p.id} className={cx('cursor-pointer hover:bg-brand-50/50', !p.active && 'opacity-50')} onClick={() => setEditing(p)}>
             <td className={cx(td, 'font-semibold')}>
               {p.name} {p.quickKey && <Icon name="star" className="text-amber-500" title={t('office.product.quickKey')} />}
             </td>

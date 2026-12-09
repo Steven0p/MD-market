@@ -18,6 +18,7 @@ import { SettingsPage } from './SettingsPage.tsx';
 import { StockPage } from './StockPage.tsx';
 import { UsersPage } from './UsersPage.tsx';
 import { Icon } from '../../ui/Icon.tsx';
+import { BrandMark } from '../../ui/Brand.tsx';
 
 /** The back-office needs the person's password once (the PIN never reaches the server, SPEC §10). */
 function OfficeLogin() {
@@ -60,6 +61,7 @@ function OfficeLogin() {
           void submit();
         }}
       >
+        <BrandMark className="mx-auto h-20 w-20" />
         <div>
           <h1 className="text-2xl font-bold">{t('office.title')}</h1>
           <p className="text-sm text-slate-500">{t('office.passwordHint')}</p>
@@ -120,7 +122,7 @@ export function OfficeScreen() {
                 onClick={() => go({ section: s.id })}
                 className={cx(
                   'flex items-center gap-3 rounded-xl px-3 py-2.5 text-left font-semibold',
-                  section === s.id ? 'bg-blue-50 text-blue-700' : 'text-slate-700 hover:bg-slate-100',
+                  section === s.id ? 'bg-brand-50 text-brand-700' : 'text-slate-700 hover:bg-slate-100',
                 )}
               >
                 <Icon name={s.icon} />

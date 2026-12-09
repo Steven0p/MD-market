@@ -49,6 +49,14 @@ server {
         try_files $uri =404;
     }
 
+    # Manifest aplikasyon web la: nginx pa konnen ekstansyon .webmanifest la.
+    location = /manifest.webmanifest {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "no-cache" always;
+        default_type application/manifest+json;
+        try_files $uri =404;
+    }
+
     # index.html: toujou verifye, pou yon nouvo vèsyon rive sou kès yo.
     location / {
         include /etc/nginx/snippets/security-headers.conf;

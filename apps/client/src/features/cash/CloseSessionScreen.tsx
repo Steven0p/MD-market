@@ -39,7 +39,7 @@ function DenominationCounter({
           <input
             inputMode="numeric"
             aria-label={`${currency} ${money(d)}`}
-            className="h-10 w-20 rounded-lg border border-slate-300 px-2 text-right font-mono outline-none focus:border-blue-500"
+            className="h-10 w-20 rounded-lg border border-slate-300 px-2 text-right font-mono outline-none focus:border-brand-500"
             value={counts[d] ? String(counts[d]) : ''}
             onFocus={(e) => e.target.select()}
             onChange={(e) => onCount(d, Number(e.target.value.replace(/\D/g, '').slice(0, 5)) || 0)}

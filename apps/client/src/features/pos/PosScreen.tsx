@@ -186,7 +186,7 @@ export function PosScreen() {
             <input
               ref={searchRef}
               data-testid="pos-search"
-              className="h-14 w-full rounded-2xl border-2 border-slate-300 bg-white px-4 text-xl outline-none focus:border-blue-500"
+              className="h-14 w-full rounded-2xl border-2 border-slate-300 bg-white px-4 text-xl outline-none focus:border-brand-500"
               placeholder={t('pos.searchPlaceholder')}
               value={query}
               autoComplete="off"
@@ -208,7 +208,7 @@ export function PosScreen() {
                   onClick={() => setCategoryId(c.id)}
                   className={cx(
                     'shrink-0 rounded-full px-4 py-2 text-sm font-semibold',
-                    categoryId === c.id ? 'bg-slate-900 text-white' : 'bg-white text-slate-700 hover:bg-slate-200',
+                    categoryId === c.id ? 'bg-brand-800 text-white' : 'bg-white text-slate-700 hover:bg-slate-200',
                   )}
                 >
                   {c.name}
@@ -225,11 +225,11 @@ export function PosScreen() {
                   key={p.id}
                   type="button"
                   onClick={() => addProduct(p)}
-                  className="flex min-h-24 flex-col justify-between rounded-2xl border border-slate-200 bg-white p-3 text-left shadow-sm hover:border-blue-400 active:scale-[0.98]"
+                  className="flex min-h-24 flex-col justify-between rounded-2xl border border-slate-200 bg-white p-3 text-left shadow-sm hover:border-brand-400 active:scale-[0.98]"
                 >
                   <span className="line-clamp-2 font-semibold leading-tight text-slate-900">{p.name}</span>
                   <span className="mt-2 flex items-end justify-between gap-1">
-                    <span className="font-mono text-lg font-bold text-blue-700">{money(p.salePrice)}</span>
+                    <span className="font-mono text-lg font-bold text-brand-700">{money(p.salePrice)}</span>
                     {qty !== undefined && (
                       <span className={cx('text-xs', qty <= 0 ? 'font-semibold text-rose-600' : qty <= p.minStock ? 'text-amber-600' : 'text-slate-400')}>
                         {qty <= 0 ? t('pos.outOfStock') : t('pos.stock', { qty })}
@@ -261,7 +261,7 @@ export function PosScreen() {
               const selected = line.id === cart.selectedId;
               const amount = line.unitPrice * line.qty - line.discount;
               return (
-                <li key={line.id} className={cx('border-b border-slate-100', selected && 'bg-blue-50')}>
+                <li key={line.id} className={cx('border-b border-slate-100', selected && 'bg-brand-50')}>
                   <button type="button" className="flex w-full items-start gap-2 px-4 py-2.5 text-left" onClick={() => cart.select(line.id)}>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{line.name}</span>

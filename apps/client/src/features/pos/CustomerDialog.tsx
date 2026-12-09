@@ -110,11 +110,11 @@ export function CustomerDialog({ onClose }: { onClose: () => void }) {
             {results.map((c) => {
               const balance = balances.get(c.id) ?? c.balance;
               return (
-                <li key={c.id} className={cx('flex items-center gap-2', c.id === customerId && 'bg-blue-50')}>
+                <li key={c.id} className={cx('flex items-center gap-2', c.id === customerId && 'bg-brand-50')}>
                   <button
                     type="button"
                     onClick={() => choose(c.id)}
-                    className="flex flex-1 items-center gap-3 px-2 py-3 text-left hover:bg-blue-50"
+                    className="flex flex-1 items-center gap-3 px-2 py-3 text-left hover:bg-brand-50"
                   >
                     <span className="flex-1">
                       <span className="block font-semibold">{c.name}</span>

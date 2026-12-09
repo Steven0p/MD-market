@@ -16,7 +16,7 @@
     </style>
 
 
-    <!-- Start screen: navy background with the app icon (Android 12+ draws it from these items). -->
+    <!-- Start screen: white background with the store logo (Android 12+ draws the icon from these items). -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
         <item name="windowSplashScreenBackground">@color/ic_launcher_background</item>

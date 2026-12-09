@@ -132,7 +132,7 @@ export function RecentSalesDialog({ onClose }: { onClose: () => void }) {
                       setVoiding(false);
                       setError(null);
                     }}
-                    className={cx('flex w-full items-center gap-3 px-2 py-2.5 text-left hover:bg-slate-50', s.id === selected?.id && 'bg-blue-50')}
+                    className={cx('flex w-full items-center gap-3 px-2 py-2.5 text-left hover:bg-slate-50', s.id === selected?.id && 'bg-brand-50')}
                   >
                     <span className="flex-1">
                       <span className={cx('block font-mono font-semibold', s.status === 'voided' && 'line-through opacity-60')}>{s.number}</span>

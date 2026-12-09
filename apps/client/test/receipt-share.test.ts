@@ -78,6 +78,18 @@ describe('receipt as a PDF', () => {
     expect(text).toContain('Mèsi! Tounen ankò.');
   });
 
+  it('puts the store logo, as an image, above the text when the ticket has one', async () => {
+    const plain = new TextDecoder('latin1').decode(await ticketPdf(ticket, 'Resi'));
+    const branded = new TicketBuilder().logo();
+    branded.blocks.push(...ticket.blocks);
+    const withLogo = new TextDecoder('latin1').decode(await ticketPdf(branded.build(), 'Resi'));
+    expect(plain).not.toContain('/Subtype /Image');
+    expect(withLogo).toContain('/Subtype /Image');
+    const height = (t: string) => Number(t.match(/MediaBox \[0 0 [\d.]+ ([\d.]+)\]/)![1]);
+    expect(height(withLogo)).toBeGreaterThan(height(plain) + 80); // about 32 mm more
+    expect(ticketText(branded.build())).toBe(ticketText(ticket));
+  });
+
   it('a long receipt makes a longer page, never a second one', async () => {
     const long = new TicketBuilder();
     for (let i = 0; i < 120; i++) long.row(`Atik ${i}`, '10.00');

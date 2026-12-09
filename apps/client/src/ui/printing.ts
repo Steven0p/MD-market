@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import receiptLogo from '../assets/brand/logo-receipt.svg';
 import { isThermal, type PrinterConfig, PrinterError, printOnThermal } from '../lib/printers.ts';
 import type { Ticket, TicketBlock } from './ticket.tsx';
 
@@ -44,7 +45,7 @@ async function tryThermal(ticket: Ticket): Promise<boolean> {
 /** The Print button: thermal printer, or the browser dialog (also when the thermal printer fails). */
 export async function printTicket(ticket: Ticket): Promise<void> {
   if (await tryThermal(ticket)) return;
-  browserPrint(ticket);
+  await browserPrint(ticket);
 }
 
 /**
@@ -101,6 +102,17 @@ function renderBlock(block: TicketBlock): HTMLElement {
     case 'feed':
       el.style.height = `${block.lines * 1.4}em`;
       break;
+    case 'logo': {
+      const img = document.createElement('img');
+      img.src = receiptLogo;
+      img.alt = '';
+      img.style.display = 'block';
+      img.style.width = '32mm';
+      img.style.maxWidth = '60%';
+      img.style.margin = '0 auto 4px';
+      el.append(img);
+      break;
+    }
   }
   return el;
 }
@@ -113,7 +125,7 @@ export function renderTicketDom(ticket: Ticket): HTMLElement {
   return root;
 }
 
-function browserPrint(ticket: Ticket): void {
+async function browserPrint(ticket: Ticket): Promise<void> {
   let host = document.getElementById('print-ticket');
   if (!host) {
     host = document.createElement('div');
@@ -121,6 +133,8 @@ function browserPrint(ticket: Ticket): void {
     document.body.append(host);
   }
   host.replaceChildren(renderTicketDom(ticket));
+  // The logo must be loaded, or the print dialog shows the ticket without it.
+  await Promise.all([...host.querySelectorAll('img')].map((img) => img.decode().catch(() => undefined)));
   document.body.classList.add('printing-ticket');
   const cleanup = () => {
     document.body.classList.remove('printing-ticket');

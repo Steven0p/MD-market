@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import receiptLogo from '../assets/brand/logo-receipt.svg';
 import { cx } from './kit.tsx';
 
 /**
@@ -11,7 +12,9 @@ export type TicketBlock =
   | { kind: 'rule' }
   /** Boxed warning such as "ANILE". */
   | { kind: 'banner'; text: string }
-  | { kind: 'feed'; lines: number };
+  | { kind: 'feed'; lines: number }
+  /** Store logo at the top (thermal printers: optional, see PrinterConfig.logo). */
+  | { kind: 'logo' };
 
 export interface Ticket {
   blocks: TicketBlock[];
@@ -43,6 +46,11 @@ export class TicketBuilder {
 
   banner(text: string): this {
     this.blocks.push({ kind: 'banner', text });
+    return this;
+  }
+
+  logo(): this {
+    this.blocks.push({ kind: 'logo' });
     return this;
   }
 
@@ -91,6 +99,8 @@ function Block({ block }: { block: TicketBlock }): ReactNode {
       return <div className="my-1 border-2 border-black text-center text-[1.4em] font-bold">{block.text}</div>;
     case 'feed':
       return <div style={{ height: `${block.lines * 1.4}em` }} />;
+    case 'logo':
+      return <img src={receiptLogo} alt="" className="mx-auto mb-1 block w-[32mm] max-w-[60%]" />;
   }
 }
 

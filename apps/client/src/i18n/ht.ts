@@ -581,6 +581,7 @@ export const ht = {
   'printer.codePage.ascii': 'San aksan',
   'printer.cut': 'Koupe papye a otomatikman',
   'printer.drawer': 'Louvri tiwa a pou peman kach',
+  'printer.logo': 'Enprime logo magazen an anlè resi a (dezaktive l si enprimant lan enprime move karaktè)',
   'printer.preview': 'Jan l ap sòti',
   'printer.test': 'Enprime yon tès',
   'printer.testTitle': 'Tès enprimant',

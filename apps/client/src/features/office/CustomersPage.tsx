@@ -76,7 +76,7 @@ export function CustomersPage() {
         {rows.map((c) => {
           const over = c.creditLimit > 0 ? c.balance > c.creditLimit : c.balance > 0;
           return (
-            <tr key={c.id} className={cx('cursor-pointer hover:bg-blue-50/50', !c.active && 'opacity-50')} onClick={() => setEditing(c)}>
+            <tr key={c.id} className={cx('cursor-pointer hover:bg-brand-50/50', !c.active && 'opacity-50')} onClick={() => setEditing(c)}>
               <td className={cx(td, 'font-semibold')}>{c.name}</td>
               <td className={td}>{c.phone ?? '—'}</td>
               <td className={cx(tdNum, c.balance > 0 && 'font-semibold text-amber-700', c.balance < 0 && 'text-emerald-700')}>{money(c.balance)}</td>

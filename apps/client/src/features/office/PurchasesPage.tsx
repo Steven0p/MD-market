@@ -98,7 +98,7 @@ function PurchaseList() {
         columns={[t('receipt.date'), t('office.purchase.supplier'), t('office.status'), { label: t('common.total'), right: true }, t('office.purchase.receivedAt')]}
       >
         {items.map((p) => (
-          <tr key={p.id} className="cursor-pointer hover:bg-blue-50/50" onClick={() => setViewing(p.id)}>
+          <tr key={p.id} className="cursor-pointer hover:bg-brand-50/50" onClick={() => setViewing(p.id)}>
             <td className={cx(td, 'whitespace-nowrap')}>{formatDateTime(p.createdAt, timezone)}</td>
             <td className={cx(td, 'font-semibold')}>{p.supplierName}</td>
             <td className={td}>
@@ -175,7 +175,7 @@ function ProductPicker({ onPick }: { onPick: (p: LocalProduct) => void }) {
         <ul className="absolute inset-x-0 top-full z-10 mt-1 max-h-64 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg">
           {results.map((p) => (
             <li key={p.id}>
-              <button type="button" className="flex w-full justify-between gap-2 px-3 py-2 text-left hover:bg-blue-50" onClick={() => pick(p)}>
+              <button type="button" className="flex w-full justify-between gap-2 px-3 py-2 text-left hover:bg-brand-50" onClick={() => pick(p)}>
                 <span>{p.name}</span>
                 <span className="font-mono text-sm text-slate-500">{money(p.costPrice)}</span>
               </button>
@@ -499,7 +499,7 @@ function SupplierList() {
       <ErrorBox error={suppliers.error} onRetry={suppliers.reload} />
       <DataTable loading={suppliers.loading} empty={rows.length === 0} columns={[t('customer.name'), t('customer.phone'), t('office.supplier.email'), t('office.supplier.address'), '']}>
         {rows.map((s) => (
-          <tr key={s.id} className={cx('cursor-pointer hover:bg-blue-50/50', !s.active && 'opacity-50')} onClick={() => setEditing(s)}>
+          <tr key={s.id} className={cx('cursor-pointer hover:bg-brand-50/50', !s.active && 'opacity-50')} onClick={() => setEditing(s)}>
             <td className={cx(td, 'font-semibold')}>{s.name}</td>
             <td className={td}>{s.phone}</td>
             <td className={td}>{s.email}</td>

@@ -10,6 +10,7 @@
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json",
     "icons": "node scripts/fa-icons.mjs",
+    "brand": "python3 scripts/brand/logo.py scripts/brand/svg && node scripts/brand/assets.mjs",
     "e2e:jounen-tes": "node scripts/jounen-tes.mjs"
   },
   "dependencies": {

@@ -49,7 +49,7 @@ export function DevicesPage() {
         columns={[t('office.device.name'), t('office.device.prefix'), t('office.device.lastSeen'), t('office.status')]}
       >
         {rows.map((d) => (
-          <tr key={d.id} className={cx('cursor-pointer hover:bg-blue-50/50', !d.active && 'opacity-50')} onClick={() => setEditing(d)}>
+          <tr key={d.id} className={cx('cursor-pointer hover:bg-brand-50/50', !d.active && 'opacity-50')} onClick={() => setEditing(d)}>
             <td className={cx(td, 'font-semibold')}>
               {d.name}
               {d.id === thisDeviceId && (

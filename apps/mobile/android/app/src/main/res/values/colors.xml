@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- MD Super Market colors (store sign): purple, darker purple for the status bar, orange accent. -->
+    <color name="colorPrimary">#3B0F8F</color>
+    <color name="colorPrimaryDark">#2D0B6C</color>
+    <color name="colorAccent">#EE8A10</color>
+</resources>

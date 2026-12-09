@@ -21,6 +21,7 @@ export function paymentLabelKey(method: string, currency = 'HTG'): MessageKey {
 
 export function ticketHeader(b: TicketBuilder, { settings, deviceName }: TicketContext): TicketBuilder {
   return b
+    .logo()
     .center(settings.storeName, { bold: true, size: 2 })
     .when(settings.address, (x) => x.center(settings.address))
     .when(settings.phone, (x) => x.center(settings.phone))

@@ -4,6 +4,7 @@ import { useT } from '../../i18n/index.ts';
 import { ApiClient, ApiError, NetworkError } from '../../lib/api.ts';
 import { nativeBridge } from '../../lib/native.ts';
 import { useApp } from '../../state/app.ts';
+import { BrandLogo, BrandStripe } from '../../ui/Brand.tsx';
 import { LangSwitch } from '../../ui/TopBar.tsx';
 import { Alert, Button, cx, Field, TextInput } from '../../ui/kit.tsx';
 
@@ -75,80 +76,88 @@ export function SetupScreen() {
 
   return (
     <div className="flex min-h-full items-center justify-center bg-slate-100 p-6">
-      <div className="w-full max-w-xl rounded-2xl bg-white p-8 shadow-xl">
-        <div className="mb-6 flex items-start justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900">{t('setup.title')}</h1>
-            <p className="text-slate-500">{t('setup.subtitle')}</p>
-          </div>
-          <LangSwitch />
-        </div>
-
-        <div className="space-y-4">
-          {recovery && (
-            <Alert tone="warn">
-              <span data-testid="vault-recovery">{t('setup.vaultLost', { name: recovery.name })}</span>
-            </Alert>
-          )}
-          <Field label={t('setup.serverUrl')} hint={t(needsServer ? 'setup.serverHintApp' : 'setup.serverHint')}>
-            <div className="flex gap-2">
-              <TextInput
-                placeholder="https://pos.mdmarket.ht"
-                value={serverUrl}
-                onChange={(e) => {
-                  setServerUrl(e.target.value.trim());
-                  setHealth(null);
-                }}
-              />
-              <Button onClick={() => void testConnection()}>{t('setup.testConnection')}</Button>
+      <div className="w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-xl">
+        <BrandStripe />
+        <div className="p-8">
+          <div className="mb-6 flex items-start justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <BrandLogo className="h-24 w-24 shrink-0" />
+              <div>
+                <h1 className="text-2xl font-bold text-slate-900">{t('setup.title')}</h1>
+                <p className="text-slate-500">{t('setup.subtitle')}</p>
+              </div>
             </div>
-          </Field>
-          {health === 'ok' && <Alert tone="ok">{t('setup.connected')}</Alert>}
-          {health === 'down' && <Alert>{t('setup.unreachable')}</Alert>}
-
-          <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
-            {(['new', 'existing'] as const).map((m) => (
-              <button
-                key={m}
-                type="button"
-                onClick={() => setMode(m)}
-                className={cx('rounded-lg py-2 text-sm font-semibold', mode === m ? 'bg-white shadow' : 'text-slate-600')}
-              >
-                {m === 'new' ? t('setup.modeNew') : t('setup.modeExisting')}
-              </button>
-            ))}
+            <LangSwitch />
           </div>
 
-          {mode === 'new' ? (
-            <div className="grid grid-cols-2 gap-4">
-              <Field label={t('setup.adminEmail')}>
-                <TextInput type="email" autoComplete="username" value={form.email} onChange={update('email')} />
-              </Field>
-              <Field label={t('setup.password')}>
-                <TextInput type="password" autoComplete="current-password" value={form.password} onChange={update('password')} />
-              </Field>
-              <Field label={t('setup.deviceName')}>
-                <TextInput value={form.name} onChange={update('name')} />
-              </Field>
-              <Field label={t('setup.devicePrefix')}>
-                <TextInput value={form.prefix} maxLength={6} className="uppercase" onChange={update('prefix')} />
-              </Field>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              <Field label={t('setup.deviceId')}>
-                <TextInput className="font-mono text-sm" value={form.deviceId} onChange={update('deviceId')} />
-              </Field>
-              <Field label={t('setup.deviceSecret')}>
-                <TextInput type="password" className="font-mono text-sm" value={form.secret} onChange={update('secret')} />
-              </Field>
-            </div>
-          )}
+          <div className="space-y-4">
+            {recovery && (
+              <Alert tone="warn">
+                <span data-testid="vault-recovery">{t('setup.vaultLost', { name: recovery.name })}</span>
+              </Alert>
+            )}
+            <Field label={t('setup.serverUrl')} hint={t(needsServer ? 'setup.serverHintApp' : 'setup.serverHint')}>
+              <div className="flex gap-2">
+                <TextInput
+                  placeholder="https://pos.mdmarket.ht"
+                  value={serverUrl}
+                  onChange={(e) => {
+                    setServerUrl(e.target.value.trim());
+                    setHealth(null);
+                  }}
+                />
+                <Button className="shrink-0 whitespace-nowrap" onClick={() => void testConnection()}>
+                  {t('setup.testConnection')}
+                </Button>
+              </div>
+            </Field>
+            {health === 'ok' && <Alert tone="ok">{t('setup.connected')}</Alert>}
+            {health === 'down' && <Alert>{t('setup.unreachable')}</Alert>}
 
-          {error && <Alert>{error}</Alert>}
-          <Button variant="primary" size="lg" className="w-full" disabled={!canSubmit || busy} onClick={() => void submit()}>
-            {busy ? t('common.loading') : mode === 'new' ? t('setup.register') : t('setup.connect')}
-          </Button>
+            <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
+              {(['new', 'existing'] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setMode(m)}
+                  className={cx('rounded-lg py-2 text-sm font-semibold', mode === m ? 'bg-white shadow' : 'text-slate-600')}
+                >
+                  {m === 'new' ? t('setup.modeNew') : t('setup.modeExisting')}
+                </button>
+              ))}
+            </div>
+
+            {mode === 'new' ? (
+              <div className="grid grid-cols-2 gap-4">
+                <Field label={t('setup.adminEmail')}>
+                  <TextInput type="email" autoComplete="username" value={form.email} onChange={update('email')} />
+                </Field>
+                <Field label={t('setup.password')}>
+                  <TextInput type="password" autoComplete="current-password" value={form.password} onChange={update('password')} />
+                </Field>
+                <Field label={t('setup.deviceName')}>
+                  <TextInput value={form.name} onChange={update('name')} />
+                </Field>
+                <Field label={t('setup.devicePrefix')}>
+                  <TextInput value={form.prefix} maxLength={6} className="uppercase" onChange={update('prefix')} />
+                </Field>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <Field label={t('setup.deviceId')}>
+                  <TextInput className="font-mono text-sm" value={form.deviceId} onChange={update('deviceId')} />
+                </Field>
+                <Field label={t('setup.deviceSecret')}>
+                  <TextInput type="password" className="font-mono text-sm" value={form.secret} onChange={update('secret')} />
+                </Field>
+              </div>
+            )}
+
+            {error && <Alert>{error}</Alert>}
+            <Button variant="primary" size="lg" className="w-full" disabled={!canSubmit || busy} onClick={() => void submit()}>
+              {busy ? t('common.loading') : mode === 'new' ? t('setup.register') : t('setup.connect')}
+            </Button>
+          </div>
         </div>
       </div>
     </div>

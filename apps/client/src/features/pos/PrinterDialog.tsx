@@ -149,7 +149,7 @@ export function PrinterDialog({ onClose }: { onClose: () => void }) {
                     onClick={() => patch({ kind })}
                     className={cx(
                       'rounded-xl border px-3 py-2 text-left',
-                      cfg.kind === kind ? 'border-blue-600 bg-blue-50 ring-2 ring-blue-200' : 'border-slate-200 bg-white',
+                      cfg.kind === kind ? 'border-brand-600 bg-brand-50 ring-2 ring-brand-200' : 'border-slate-200 bg-white',
                       !ok && 'cursor-not-allowed opacity-45',
                     )}
                   >
@@ -275,6 +275,7 @@ export function PrinterDialog({ onClose }: { onClose: () => void }) {
               </Field>
               <Checkbox checked={cfg.cut} onChange={(cut) => patch({ cut })} label={t('printer.cut')} />
               <Checkbox checked={cfg.drawer} onChange={(drawer) => patch({ drawer })} label={t('printer.drawer')} />
+              <Checkbox checked={cfg.logo !== false} onChange={(logo) => patch({ logo })} label={t('printer.logo')} />
             </div>
           )}
           {cfg.kind === 'browser' && <Alert tone="info">{t('printer.browserInfo')}</Alert>}

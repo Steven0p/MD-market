@@ -18,6 +18,8 @@ import type { Ticket } from './ticket.tsx';
 export const PDF_COLUMNS = 42;
 const PDF_WIDTH_MM = 80;
 const PDF_MARGIN_MM = 4;
+/** Logo width (and height: the image is square) at the top of the PDF receipt. */
+const PDF_LOGO_MM = 30;
 
 /** The receipt as a message: one fact per line, no column alignment (messages use proportional fonts). */
 export function ticketText(ticket: Ticket): string {
@@ -43,6 +45,7 @@ export function ticketText(ticket: Ticket): string {
         blank();
         break;
       case 'feed':
+      case 'logo':
         break;
     }
   }
@@ -52,16 +55,28 @@ export function ticketText(ticket: Ticket): string {
 
 /** The receipt as a PDF page 80 mm wide, as long as the ticket, in a monospace font like the printer. */
 export async function ticketPdf(ticket: Ticket, title: string): Promise<Uint8Array> {
-  const { jsPDF } = await import('jspdf');
+  const hasLogo = ticket.blocks.some((b) => b.kind === 'logo');
+  const [{ jsPDF }, logo] = await Promise.all([
+    import('jspdf'),
+    hasLogo ? import('../assets/brand/logo-pdf.png?inline').then((m) => m.default) : null,
+  ]);
   const lines = layoutTicket(ticket, PDF_COLUMNS, 'wpc1252');
   const charMm = (PDF_WIDTH_MM - 2 * PDF_MARGIN_MM) / PDF_COLUMNS;
   const fontMm = charMm / 0.6; // Courier advances 0.6 em per character
   const lineMm = (size: number) => fontMm * size * 1.25;
-  const height = 2 * PDF_MARGIN_MM + lines.reduce((h, l) => h + lineMm(l.size ?? 1), 0);
+  const logoMm = PDF_LOGO_MM + 2;
+  const height = 2 * PDF_MARGIN_MM + lines.reduce((h, l) => h + (l.logo ? (logo ? logoMm : 0) : lineMm(l.size ?? 1)), 0);
   const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [PDF_WIDTH_MM, Math.max(height, PDF_WIDTH_MM)] });
   pdf.setProperties({ title, creator: 'MD Market POS' });
   let y = PDF_MARGIN_MM;
   for (const line of lines) {
+    if (line.logo) {
+      if (logo) {
+        pdf.addImage(logo, 'PNG', (PDF_WIDTH_MM - PDF_LOGO_MM) / 2, y, PDF_LOGO_MM, PDF_LOGO_MM);
+        y += logoMm;
+      }
+      continue;
+    }
     const size = line.size ?? 1;
     pdf.setFont('courier', line.bold ? 'bold' : 'normal');
     pdf.setFontSize((fontMm * size * 72) / 25.4);

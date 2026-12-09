@@ -582,6 +582,7 @@ export const fr: Record<MessageKey, string> = {
   'printer.codePage.ascii': 'Sans accents',
   'printer.cut': 'Couper le papier automatiquement',
   'printer.drawer': 'Ouvrir le tiroir pour les paiements en espèces',
+  'printer.logo': 'Imprimer le logo du magasin en haut du reçu (à désactiver si l’imprimante imprime des caractères bizarres)',
   'printer.preview': 'Aperçu',
   'printer.test': 'Imprimer un test',
   'printer.testTitle': 'Test d\'impression',

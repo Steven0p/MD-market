@@ -39,7 +39,7 @@ export function UsersPage() {
         {rows.map((u) => {
           const locked = u.lockedUntil && new Date(u.lockedUntil).getTime() > now;
           return (
-            <tr key={u.id} className={cx('cursor-pointer hover:bg-blue-50/50', !u.active && 'opacity-50')} onClick={() => setEditing(u)}>
+            <tr key={u.id} className={cx('cursor-pointer hover:bg-brand-50/50', !u.active && 'opacity-50')} onClick={() => setEditing(u)}>
               <td className={cx(td, 'font-semibold')}>{u.name}</td>
               <td className={td}>{u.email}</td>
               <td className={td}>

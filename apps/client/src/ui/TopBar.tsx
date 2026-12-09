@@ -5,6 +5,7 @@ import { hasOfficeAccess } from '../office/sections.ts';
 import { useApp } from '../state/app.ts';
 import { PrinterDialog, printerErrorText } from '../features/pos/PrinterDialog.tsx';
 import { SyncIssuesDialog } from '../features/sync/SyncIssuesDialog.tsx';
+import { BrandMark, BrandStripe } from './Brand.tsx';
 import { Button, cx } from './kit.tsx';
 import { usePrinterStatus } from './printing.ts';
 import { Icon } from './Icon.tsx';
@@ -91,7 +92,8 @@ export function TopBar({ children }: { children?: ReactNode }) {
   const device = useApp((s) => s.device);
   const user = useApp((s) => s.user);
   return (
-    <header className="flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-2 print:hidden">
+    <header className="relative flex items-center gap-3 bg-white px-4 py-2 shadow-sm print:hidden">
+      <BrandMark className="h-11 w-11 shrink-0" />
       <div className="min-w-0">
         <div className="truncate text-lg font-bold text-slate-900">{settings.storeName}</div>
         <div className="truncate text-xs text-slate-500">
@@ -104,6 +106,7 @@ export function TopBar({ children }: { children?: ReactNode }) {
         <SyncBadge />
         <LangSwitch />
       </div>
+      <BrandStripe className="absolute inset-x-0 bottom-0" />
     </header>
   );
 }

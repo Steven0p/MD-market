@@ -132,7 +132,7 @@ export function AuditPage() {
       >
         {rows.map((e) => (
           <Fragment key={e.id}>
-            <tr className="cursor-pointer hover:bg-blue-50/50" onClick={() => setOpen(open === e.id ? null : e.id)}>
+            <tr className="cursor-pointer hover:bg-brand-50/50" onClick={() => setOpen(open === e.id ? null : e.id)}>
               <td className={cx(td, 'whitespace-nowrap font-mono text-sm')}>{formatDateTime(e.createdAt, timezone)}</td>
               <td className={td}>
                 <Badge tone={TONE[e.action] ?? 'slate'}>{actionLabel(e.action)}</Badge>

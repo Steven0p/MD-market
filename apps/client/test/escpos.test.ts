@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DRAWER_KICK, encodeTicket, layoutTicket, printable, wrap } from '../src/lib/escpos.ts';
+import { DRAWER_KICK, encodeTicket, layoutTicket, logoBytes, printable, wrap } from '../src/lib/escpos.ts';
+import { RECEIPT_LOGO } from '../src/lib/receipt-logo.ts';
 import { TicketBuilder } from '../src/ui/ticket.tsx';
 
 /** Reads back the commands encodeTicket writes: lines of text with their style, and the extras. */
@@ -111,5 +112,42 @@ describe('bytes', () => {
     expect(has(encodeTicket(cash, { columns: 32, codePage: 'ascii', cut: false, drawer: true }))).toBe(true);
     expect(has(encodeTicket(card, { columns: 32, codePage: 'ascii', cut: false, drawer: true }))).toBe(false);
     expect(has(encodeTicket(cash, { columns: 32, codePage: 'ascii', cut: false, drawer: false }))).toBe(false);
+  });
+});
+
+describe('store logo', () => {
+  const withLogo = new TicketBuilder().logo().center('MD Market', { bold: true }).build();
+  const opts = { columns: 48, codePage: 'ascii' as const, cut: false, drawer: false };
+
+  it('is a 1-bit bitmap whose size matches its data', () => {
+    expect(RECEIPT_LOGO.width % 8).toBe(0);
+    expect(RECEIPT_LOGO.width).toBeLessThanOrEqual(384); // fits 58 mm paper (384 dots)
+    expect(atob(RECEIPT_LOGO.data).length).toBe((RECEIPT_LOGO.width / 8) * RECEIPT_LOGO.height);
+  });
+
+  it('prints as a centered GS v 0 raster image before the first line', () => {
+    const bytes = [...encodeTicket(withLogo, { ...opts, logo: true })];
+    const image = logoBytes();
+    const at = bytes.indexOf(0x1d);
+    expect(bytes.slice(at - 3, at)).toEqual([0x1b, 0x61, 1]); // ESC a 1: center
+    const w = RECEIPT_LOGO.width / 8;
+    const h = RECEIPT_LOGO.height;
+    expect(bytes.slice(at, at + 8)).toEqual([0x1d, 0x76, 0x30, 0, w & 0xff, w >> 8, h & 0xff, h >> 8]);
+    expect(bytes.slice(at - 3, at - 3 + image.length)).toEqual(image);
+    expect(bytes.slice(at - 3 + image.length - 3, at - 3 + image.length)).toEqual([0x1b, 0x61, 0]); // back to left
+    // Text comes right after the image, with no blank line in between.
+    expect(String.fromCharCode(...bytes.slice(at - 3 + image.length).filter((b) => b >= 0x20 && b < 0x80))).toContain('MD Market');
+  });
+
+  it('is left out, without a blank line, when the printer setting turns it off', () => {
+    const off = encodeTicket(withLogo, { ...opts, logo: false });
+    expect(off).toEqual(encodeTicket(new TicketBuilder().center('MD Market', { bold: true }).build(), opts));
+    expect([...off]).not.toContain(0x76);
+  });
+
+  it('takes no text line in the layout', () => {
+    const lines = layoutTicket(withLogo, 48);
+    expect(lines[0]).toEqual({ text: '', logo: true });
+    expect(lines[1]!.text.trim()).toBe('MD Market');
   });
 });

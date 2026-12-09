@@ -134,11 +134,11 @@ export function PaymentDialog({ onClose, onCompleted }: { onClose: () => void; o
     >
       <div className="grid gap-6 md:grid-cols-2">
         <div className="space-y-4">
-          <div className="rounded-2xl bg-slate-900 p-4 text-white">
-            <div className="text-sm uppercase tracking-wide text-slate-400">{t('pay.due')}</div>
+          <div className="rounded-2xl bg-brand-900 p-4 text-white">
+            <div className="text-sm uppercase tracking-wide text-brand-200">{t('pay.due')}</div>
             <div className="font-mono text-4xl font-bold">{htg(totals.total)}</div>
             {settings.usdEnabled && (
-              <div className="mt-1 text-sm text-slate-300">
+              <div className="mt-1 text-sm text-brand-100">
                 ≈ {usd(htgToUsd(totals.total, settings.usdRate))} · {t('pay.rate', { rate: settings.usdRate })}
               </div>
             )}

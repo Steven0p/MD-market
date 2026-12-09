@@ -12,6 +12,7 @@ import {
   printOnThermal,
   sendBytes,
   testTicket,
+  ticketBytes,
 } from '../src/lib/printers.ts';
 import { applyPrinter, autoPrintTicket, usePrinterStatus } from '../src/ui/printing.ts';
 import { TicketBuilder } from '../src/ui/ticket.tsx';
@@ -84,6 +85,17 @@ describe('printer kinds', () => {
     g.Capacitor = { isNativePlatform: () => true, nativePromise: async () => Promise.reject(reject('BAD_DATA', 'Tikè a twò gwo')) };
     resetNativeBridge();
     await expect(sendBytes(cfg, Uint8Array.from([1]))).rejects.toThrow('Tikè a twò gwo');
+  });
+});
+
+describe('store logo on tickets', () => {
+  const RASTER = Buffer.from([0x1d, 0x76, 0x30, 0]); // GS v 0
+  it('prints by default (also for printers saved before the setting existed) and can be turned off', () => {
+    const cfg: PrinterConfig = { ...DEFAULT_PRINTER, kind: 'network', network: { host: '192.168.1.50', port: 9100 } };
+    const test = testTicket(cfg, DEFAULT_SETTINGS, { title: 'Tès', kind: 'Rezo' });
+    expect(Buffer.from(ticketBytes(cfg, test)).includes(RASTER)).toBe(true);
+    expect(Buffer.from(ticketBytes({ ...cfg, logo: true }, test)).includes(RASTER)).toBe(true);
+    expect(Buffer.from(ticketBytes({ ...cfg, logo: false }, test)).includes(RASTER)).toBe(false);
   });
 });
 

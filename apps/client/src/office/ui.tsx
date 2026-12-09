@@ -40,7 +40,7 @@ export function SearchBox({ value, onChange, placeholder }: { value: string; onC
 export function Checkbox({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
     <label className="flex h-11 cursor-pointer select-none items-center gap-2 text-sm font-medium text-slate-700">
-      <input type="checkbox" className="h-5 w-5 accent-blue-600" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <input type="checkbox" className="h-5 w-5 accent-brand-600" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       {label}
     </label>
   );
@@ -56,7 +56,7 @@ export function Tabs<T extends string>({ value, onChange, tabs }: { value: T; on
           onClick={() => onChange(tab.id)}
           className={cx(
             '-mb-px shrink-0 border-b-2 px-4 py-2.5 text-sm font-semibold',
-            value === tab.id ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-800',
+            value === tab.id ? 'border-brand-600 text-brand-700' : 'border-transparent text-slate-500 hover:text-slate-800',
           )}
         >
           {tab.label}
@@ -72,7 +72,7 @@ export function Badge({ tone = 'slate', children }: { tone?: 'slate' | 'green' |
     green: 'bg-emerald-100 text-emerald-800',
     amber: 'bg-amber-100 text-amber-900',
     red: 'bg-rose-100 text-rose-800',
-    blue: 'bg-blue-100 text-blue-800',
+    blue: 'bg-brand-100 text-brand-800',
   };
   return <span className={cx('inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold', tones[tone])}>{children}</span>;
 }

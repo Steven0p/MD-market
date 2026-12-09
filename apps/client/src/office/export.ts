@@ -372,7 +372,11 @@ export function pdfText(s: string): string {
 }
 
 export async function toPdf<T>(doc: ExportDoc<T>, labels: { page: string; total: string }): Promise<Uint8Array> {
-  const [{ jsPDF }, { autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')]);
+  const [{ jsPDF }, { autoTable }, { default: logo }] = await Promise.all([
+    import('jspdf'),
+    import('jspdf-autotable'),
+    import('../assets/brand/logo-pdf.png?inline'),
+  ]);
   const landscape = doc.columns.length > 6;
   const pdf = new jsPDF({ orientation: landscape ? 'landscape' : 'portrait', unit: 'mm', format: 'a4' });
   const pageWidth = pdf.internal.pageSize.getWidth();
@@ -380,18 +384,30 @@ export async function toPdf<T>(doc: ExportDoc<T>, labels: { page: string; total:
   const margin = 14;
   pdf.setProperties({ title: pdfText(doc.title), creator: pdfText(doc.store) });
 
-  pdf.setTextColor(15, 23, 42);
+  // Header: store logo, then the store name, the report title and its period.
+  const logoMm = 20;
+  pdf.addImage(logo, 'PNG', margin, 9, logoMm, logoMm);
+  const textX = margin + logoMm + 4;
+  pdf.setTextColor(59, 15, 143); // brand purple
   pdf.setFont('helvetica', 'bold');
   pdf.setFontSize(15);
-  pdf.text(pdfText(doc.store), margin, 16);
+  pdf.text(pdfText(doc.store), textX, 16);
+  pdf.setTextColor(15, 23, 42);
   pdf.setFontSize(12);
-  pdf.text(pdfText(doc.title), margin, 23);
+  pdf.text(pdfText(doc.title), textX, 23);
   pdf.setFont('helvetica', 'normal');
   pdf.setFontSize(9);
   pdf.setTextColor(100, 116, 139);
   const meta = [doc.subtitle, doc.generated].filter(Boolean).join('   ·   ');
-  if (meta) pdf.text(pdfText(meta), margin, 29);
-  let y = 34;
+  if (meta) pdf.text(pdfText(meta), textX, 28.5);
+  // Brand line under the header: orange, purple, green as on the store sign.
+  const lineY = 32;
+  const third = (pageWidth - 2 * margin) / 3;
+  ([[238, 138, 16], [59, 15, 143], [34, 164, 71]] as const).forEach(([r, g, b], i) => {
+    pdf.setFillColor(r, g, b);
+    pdf.rect(margin + i * third, lineY, third, 0.8, 'F');
+  });
+  let y = 37;
 
   // Key figures: label/value pairs, four per line.
   const summary = doc.summary ?? [];
@@ -427,9 +443,9 @@ export async function toPdf<T>(doc: ExportDoc<T>, labels: { page: string; total:
     theme: 'striped',
     margin: { left: margin, right: margin, bottom: 18 },
     styles: { font: 'helvetica', fontSize: 8.5, cellPadding: 1.6, overflow: 'linebreak', textColor: [15, 23, 42] },
-    headStyles: { fillColor: [30, 41, 59], textColor: 255, fontStyle: 'bold' },
+    headStyles: { fillColor: [59, 15, 143], textColor: 255, fontStyle: 'bold' },
     footStyles: { fillColor: [226, 232, 240], textColor: [15, 23, 42], fontStyle: 'bold' },
-    alternateRowStyles: { fillColor: [248, 250, 252] },
+    alternateRowStyles: { fillColor: [247, 244, 252] },
     didParseCell: (data) => {
       if (numeric[data.column.index]) data.cell.styles.halign = 'right';
     },

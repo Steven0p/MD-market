@@ -1,4 +1,5 @@
 import type { Ticket, TicketBlock } from '../ui/ticket.tsx';
+import { RECEIPT_LOGO } from './receipt-logo.ts';
 
 /**
  * ESC/POS for thermal receipt printers (Epson TM and the many compatible 58/80 mm printers):
@@ -76,6 +77,8 @@ export interface PrintLine {
   bold?: boolean;
   /** 2 = double width and height: the line holds half as many characters. */
   size?: 1 | 2;
+  /** The store logo goes here (an image, not text: `text` is empty). */
+  logo?: true;
 }
 
 /** Breaks `text` into lines of at most `width` characters, on spaces when possible. */
@@ -148,6 +151,8 @@ function layoutBlock(block: TicketBlock, columns: number, cp: CodePage): PrintLi
     }
     case 'feed':
       return Array.from({ length: block.lines }, () => ({ text: '' }));
+    case 'logo':
+      return [{ text: '', logo: true }];
   }
 }
 
@@ -165,6 +170,8 @@ export interface EscPosOptions {
   cut: boolean;
   /** Kick the drawer when the ticket asks for it (cash). */
   drawer: boolean;
+  /** Print the store logo (raster image) where the ticket has one; off for printers without GS v 0. */
+  logo?: boolean;
 }
 
 export const ESC = 0x1b;
@@ -173,6 +180,16 @@ export const LF = 0x0a;
 
 /** Drawer kick on pin 2: 50 ms pulse (ESC p 0 25 250). */
 export const DRAWER_KICK = [ESC, 0x70, 0x00, 0x19, 0xfa];
+
+/** GS v 0: the store logo as a raster image, centered (ESC a 1), then left alignment back (ESC a 0). */
+export function logoBytes(logo: { width: number; height: number; data: string } = RECEIPT_LOGO): number[] {
+  const bytesPerRow = logo.width / 8;
+  const bits = atob(logo.data);
+  const out = [ESC, 0x61, 1, GS, 0x76, 0x30, 0, bytesPerRow & 0xff, bytesPerRow >> 8, logo.height & 0xff, logo.height >> 8];
+  for (let i = 0; i < bits.length; i++) out.push(bits.charCodeAt(i));
+  out.push(ESC, 0x61, 0);
+  return out;
+}
 
 export function columnsFor(paper: 58 | 80): number {
   return paper === 58 ? 32 : 48;
@@ -184,6 +201,10 @@ export function encodeTicket(ticket: Ticket, opts: EscPosOptions): Uint8Array {
   let bold = false;
   let size: 1 | 2 = 1;
   for (const line of layoutTicket(ticket, opts.columns, opts.codePage)) {
+    if (line.logo) {
+      if (opts.logo) out.push(...logoBytes());
+      continue;
+    }
     const wantBold = !!line.bold;
     const wantSize = line.size ?? 1;
     if (wantBold !== bold) {

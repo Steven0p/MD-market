@@ -22,6 +22,8 @@ export interface PrinterConfig {
   cut: boolean;
   /** Kick the drawer (plugged into the printer) on cash tickets. */
   drawer: boolean;
+  /** Store logo at the top of tickets (GS v 0 raster). Missing = on; turn off for printers that print garbage. */
+  logo?: boolean;
   usb?: { vendorId: number; productId: number; serialNumber?: string; name?: string };
   serial?: { usbVendorId?: number; usbProductId?: number; baudRate: number };
   system?: { name: string };
@@ -233,7 +235,13 @@ export function isThermal(cfg: PrinterConfig | null | undefined): cfg is Printer
 }
 
 export function ticketBytes(cfg: PrinterConfig, ticket: Ticket): Uint8Array {
-  return encodeTicket(ticket, { columns: columnsFor(cfg.paper), codePage: cfg.codePage, cut: cfg.cut, drawer: cfg.drawer });
+  return encodeTicket(ticket, {
+    columns: columnsFor(cfg.paper),
+    codePage: cfg.codePage,
+    cut: cfg.cut,
+    drawer: cfg.drawer,
+    logo: cfg.logo !== false,
+  });
 }
 
 export const printOnThermal = (cfg: PrinterConfig, ticket: Ticket) => sendBytes(cfg, ticketBytes(cfg, ticket));
@@ -244,6 +252,7 @@ export const openDrawer = (cfg: PrinterConfig) => sendBytes(cfg, drawerKickBytes
 export function testTicket(cfg: PrinterConfig, settings: Settings, labels: { title: string; kind: string }): Ticket {
   const columns = columnsFor(cfg.paper);
   return new TicketBuilder()
+    .logo()
     .center(settings.storeName, { bold: true, size: 2 })
     .center(labels.title, { bold: true })
     .rule()

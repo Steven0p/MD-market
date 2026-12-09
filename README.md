@@ -109,7 +109,8 @@ apps/client/src/
   features/          setup · auth (PIN) · cash (louvri/fèmen) · pos (ekran vant + dyalòg) · sync · office (jesyon)
   office/            apèl API tipe · lojik (maj, envantè, peryòd) · ekspò (XLSX/PDF/CSV) · seksyon pa wòl
   lib/               user-session (JWT + refresh) · escpos · printers · native (pon Electron/Android) · files
-  ui/                kit · Icon + fa-icons (Font Awesome) · TopBar · ticket (modèl tikè) · printing
+  ui/                kit · Icon + fa-icons (Font Awesome) · Brand (logo) · TopBar · ticket (modèl tikè) · printing
+  assets/brand/      logo SVG (koulè, mak, resi) · logo-pdf.png
   i18n/              ht (sous) · fr
 apps/desktop/        Electron: main.js (app://, IPC enpresyon) · preload.js · printing.js · rawprint.ps1
 apps/mobile/         Capacitor: android/ (MdPrinterPlugin.java, network_security_config.xml)
@@ -123,6 +124,24 @@ Chanje schema a: modifye `apps/api/src/db/schema.ts`, epi `npm run db:generate -
 Entèfas la sèvi ak ikòn **Font Awesome Free 7.3.1** (SVG), pa emoji. Pou ajoute yon ikòn: mete non l nan
 `apps/client/scripts/fa-icons.mjs`, epi `npm run icons -w @mdmarket/client` (dosye `fontawesome-free-7.3.1-desktop`
 la dwe bò kote depo a, oswa bay chemen an ak `FA_DIR=…`). Sèvi avè l: `<Icon name="print" />`.
+
+## Logo ak koulè
+
+Logo **MD Super Market** la redesine an vektè (SVG) nan `apps/client/scripts/brand/`:
+
+- `logo.py` desine logo a (lèt yo se kontou police Inter, lisans SIL OFL) epi li ekri `svg/`: logo konplè,
+  mak (san eslogan), ikòn aplikasyon, favicon, ak yon vèsyon nwa pou enprimant tèmik.
+- `assets.mjs` fè tout lòt fichye yo sòti nan SVG sa yo: favicon ak ikòn web (`public/`, manifest), logo PDF,
+  bitmap resi ESC/POS (`src/lib/receipt-logo.ts`), ikòn Electron (`apps/desktop/build/icon.png`), ikòn ak
+  ekran demaraj Android.
+
+Pou refè yo apre yon chanjman: `npm run brand -w @mdmarket/client` (bezwen `python3` + `fonttools`, police Inter
+nan `/usr/share/fonts/opentype/inter/`, ak `playwright-core` + Firefox; bay `PLAYWRIGHT_FROM=/chemen/node_modules/`
+si li pa enstale nan depo a). Apre sa, refè APK a ak pakè desktop yo pou yo pran nouvo ikòn yo.
+
+Koulè yo (Tailwind `@theme` nan `src/index.css`): `brand` (vyolèt `#3B0F8F`, koulè prensipal la), `accent`
+(zoranj `#EE8A10`), `leaf` (vèt `#22A447`). Nan kòd la, sèvi ak `<BrandLogo/>`, `<BrandMark/>` ak `<BrandStripe/>`
+(`src/ui/Brand.tsx`).
 
 Kredi: ikòn [Font Awesome Free](https://fontawesome.com) pa Fonticons, Inc., lisans
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) ([fontawesome.com/license/free](https://fontawesome.com/license/free)).

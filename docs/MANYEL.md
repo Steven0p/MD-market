@@ -424,6 +424,8 @@ Peze bouton **Enprimant** anlè kès la.
 2. Chwazi **Papye** a (80 mm oswa 58 mm).
 3. Koche **Koupe papye a otomatikman** ak **Louvri tiwa a pou peman kach** si enprimant lan ak tiwa a fè sa.
 4. **Enprime yon tès**. Si aksan yo parèt mal, chanje **Karaktè (aksan)**.
+5. Logo magazen an enprime anlè chak resi. Si enprimant lan enprime move karaktè nan plas logo a (kèk ansyen
+   enprimant pa konprann imaj), retire koch **Enprime logo magazen an anlè resi a**.
 
 Tiwa a konekte nan enprimant lan. Li louvri sèlman pou yon vant ki gen kach. **Louvri tiwa a** (pou tès) mande
 yon manadjè. Si yon enpresyon pa pase, bouton enprimant lan vin wouj: peze l pou wè rezon an. Vant lan menm

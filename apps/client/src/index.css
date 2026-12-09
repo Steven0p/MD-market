@@ -1,5 +1,29 @@
 @import "tailwindcss";
 
+/* MD Super Market colors (store sign): purple D and outer ring, orange M, green ring.
+   "brand" (purple) is the main color of the interface; "accent" (orange) and "leaf" (green) are touches. */
+@theme {
+  --color-brand-50: #f5f1fc;
+  --color-brand-100: #ebe2f9;
+  --color-brand-200: #d6c5f2;
+  --color-brand-300: #b89ae6;
+  --color-brand-400: #9467d6;
+  --color-brand-500: #723cc2;
+  --color-brand-600: #5a22ad;
+  --color-brand-700: #4a179c;
+  --color-brand-800: #3b0f8f;
+  --color-brand-900: #2d0b6c;
+  --color-brand-950: #1c0645;
+
+  --color-accent-50: #fff6eb;
+  --color-accent-100: #feead0;
+  --color-accent-400: #f5a43d;
+  --color-accent-500: #ee8a10;
+  --color-accent-600: #d2760a;
+
+  --color-leaf-500: #22a447;
+}
+
 html,
 body,
 #root {

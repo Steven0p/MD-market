@@ -292,7 +292,7 @@ function Inventories() {
         columns={[t('receipt.date'), t('office.by'), { label: t('office.inventory.lines'), right: true }, { label: t('office.inventory.adjustments'), right: true }, t('office.note')]}
       >
         {items.map((inv) => (
-          <tr key={inv.id} className="cursor-pointer hover:bg-blue-50/50" onClick={() => setViewing(inv.id)}>
+          <tr key={inv.id} className="cursor-pointer hover:bg-brand-50/50" onClick={() => setViewing(inv.id)}>
             <td className={cx(td, 'whitespace-nowrap')}>{formatDateTime(inv.createdAt, timezone)}</td>
             <td className={td}>{inv.userName}</td>
             <td className={tdNum}>{inv.lines}</td>

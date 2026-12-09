@@ -198,7 +198,7 @@ function DailyReport({ range }: { range: DateRange }) {
             <td className={tdNum}>{r.salesCount}</td>
             <td className={tdNum}>{money(r.total)}</td>
             <td className="w-1/4 px-3">
-              <div className="h-2.5 rounded-full bg-blue-500" style={{ width: `${(r.total / max) * 100}%` }} />
+              <div className="h-2.5 rounded-full bg-brand-500" style={{ width: `${(r.total / max) * 100}%` }} />
             </td>
             <td className={tdNum}>{money(r.discount)}</td>
             <td className={tdNum}>{money(r.refunds)}</td>

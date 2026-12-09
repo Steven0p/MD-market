@@ -6,6 +6,7 @@ import { verifyPin } from '../../lib/pin.ts';
 import { UserSession } from '../../lib/user-session.ts';
 import { hasOfficeAccess } from '../../office/sections.ts';
 import { useApp } from '../../state/app.ts';
+import { BrandLogo, BrandStripe } from '../../ui/Brand.tsx';
 import { TopBar } from '../../ui/TopBar.tsx';
 import { Alert, Button, cx, Field, PinPad, TextInput } from '../../ui/kit.tsx';
 import type { LocalUser } from '../../db/local.ts';
@@ -73,82 +74,86 @@ export function LoginScreen() {
     <div className="flex h-full flex-col bg-slate-100">
       <TopBar />
       <main className="flex flex-1 items-center justify-center overflow-auto p-6">
-        <div className="w-full max-w-3xl rounded-2xl bg-white p-8 shadow-xl">
-          {mode === 'pin' && !selected && (
-            <>
-              <h1 className="mb-6 text-2xl font-bold text-slate-900">{t('login.title')}</h1>
-              {sellers.length === 0 ? (
-                <Alert tone={sync.syncing ? 'info' : 'warn'}>{sync.syncing ? t('setup.syncing') : t('login.noUsers')}</Alert>
-              ) : (
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                  {sellers.map((u) => (
-                    <button
-                      key={u.id}
-                      type="button"
-                      onClick={() => {
-                        setSelected(u);
-                        setPinError(null);
-                      }}
-                      className="flex flex-col items-center gap-2 rounded-2xl border border-slate-200 p-5 hover:border-blue-400 hover:bg-blue-50"
-                    >
-                      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-slate-800 text-xl font-bold text-white">
-                        {u.name.slice(0, 1).toUpperCase()}
-                      </span>
-                      <span className="font-semibold text-slate-900">{u.name}</span>
-                      <span className={cx('rounded-full px-2 text-xs font-medium', roleColor[u.role])}>{t(`role.${u.role}`)}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </>
-          )}
+        <div className="w-full max-w-3xl overflow-hidden rounded-2xl bg-white shadow-xl">
+          <BrandStripe />
+          <div className="p-8">
+            <BrandLogo className="mx-auto mb-4 h-28 w-28" />
+            {mode === 'pin' && !selected && (
+              <>
+                <h1 className="mb-6 text-2xl font-bold text-slate-900">{t('login.title')}</h1>
+                {sellers.length === 0 ? (
+                  <Alert tone={sync.syncing ? 'info' : 'warn'}>{sync.syncing ? t('setup.syncing') : t('login.noUsers')}</Alert>
+                ) : (
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {sellers.map((u) => (
+                      <button
+                        key={u.id}
+                        type="button"
+                        onClick={() => {
+                          setSelected(u);
+                          setPinError(null);
+                        }}
+                        className="flex flex-col items-center gap-2 rounded-2xl border border-slate-200 p-5 hover:border-brand-400 hover:bg-brand-50"
+                      >
+                        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-700 text-xl font-bold text-white">
+                          {u.name.slice(0, 1).toUpperCase()}
+                        </span>
+                        <span className="font-semibold text-slate-900">{u.name}</span>
+                        <span className={cx('rounded-full px-2 text-xs font-medium', roleColor[u.role])}>{t(`role.${u.role}`)}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
 
-          {mode === 'pin' && selected && (
-            <>
-              <div className="mb-4 flex items-center justify-between">
-                <Button variant="ghost" onClick={() => setSelected(null)}>
-                  <Icon name="arrow-left" /> {t('common.back')}
+            {mode === 'pin' && selected && (
+              <>
+                <div className="mb-4 flex items-center justify-between">
+                  <Button variant="ghost" onClick={() => setSelected(null)}>
+                    <Icon name="arrow-left" /> {t('common.back')}
+                  </Button>
+                  <div className="text-right">
+                    <div className="text-xl font-bold">{selected.name}</div>
+                    <div className="text-sm text-slate-500">{t('login.enterPin')}</div>
+                  </div>
+                </div>
+                <PinPad key={selected.id} onSubmit={tryPin} error={pinError} />
+              </>
+            )}
+
+            {mode === 'password' && (
+              <form
+                className="mx-auto max-w-sm space-y-4"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void passwordLogin();
+                }}
+              >
+                <h1 className="text-2xl font-bold text-slate-900">{t('login.withPassword')}</h1>
+                <Field label={t('login.email')}>
+                  <TextInput type="email" autoComplete="username" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+                </Field>
+                <Field label={t('login.password')}>
+                  <TextInput
+                    type="password"
+                    autoComplete="current-password"
+                    value={form.password}
+                    onChange={(e) => setForm({ ...form, password: e.target.value })}
+                  />
+                </Field>
+                {error && <Alert>{error}</Alert>}
+                <Button type="submit" variant="primary" size="lg" className="w-full" disabled={busy || !form.email || !form.password}>
+                  {busy ? t('common.loading') : t('login.submit')}
                 </Button>
-                <div className="text-right">
-                  <div className="text-xl font-bold">{selected.name}</div>
-                  <div className="text-sm text-slate-500">{t('login.enterPin')}</div>
-                </div>
-              </div>
-              <PinPad key={selected.id} onSubmit={tryPin} error={pinError} />
-            </>
-          )}
+              </form>
+            )}
 
-          {mode === 'password' && (
-            <form
-              className="mx-auto max-w-sm space-y-4"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void passwordLogin();
-              }}
-            >
-              <h1 className="text-2xl font-bold text-slate-900">{t('login.withPassword')}</h1>
-              <Field label={t('login.email')}>
-                <TextInput type="email" autoComplete="username" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-              </Field>
-              <Field label={t('login.password')}>
-                <TextInput
-                  type="password"
-                  autoComplete="current-password"
-                  value={form.password}
-                  onChange={(e) => setForm({ ...form, password: e.target.value })}
-                />
-              </Field>
-              {error && <Alert>{error}</Alert>}
-              <Button type="submit" variant="primary" size="lg" className="w-full" disabled={busy || !form.email || !form.password}>
-                {busy ? t('common.loading') : t('login.submit')}
+            <div className="mt-6 text-center">
+              <Button variant="ghost" size="sm" onClick={() => setMode(mode === 'pin' ? 'password' : 'pin')}>
+                {mode === 'pin' ? t('login.withPassword') : t('login.withPin')}
               </Button>
-            </form>
-          )}
-
-          <div className="mt-6 text-center">
-            <Button variant="ghost" size="sm" onClick={() => setMode(mode === 'pin' ? 'password' : 'pin')}>
-              {mode === 'pin' ? t('login.withPassword') : t('login.withPin')}
-            </Button>
+            </div>
           </div>
         </div>
       </main>
