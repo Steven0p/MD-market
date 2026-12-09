@@ -1,0 +1,28 @@
+{
+  "name": "mdmarket-pos",
+  "private": true,
+  "version": "0.1.0",
+  "description": "MD Market POS — offline-first point of sale",
+  "workspaces": [
+    "packages/*",
+    "apps/api",
+    "apps/client"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev:api": "npm run dev -w @mdmarket/api",
+    "dev:client": "npm run dev -w @mdmarket/client",
+    "build:client": "npm run build -w @mdmarket/client",
+    "test": "npm test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "desktop": "npm run build:client && npm start --prefix apps/desktop",
+    "android": "npm run build:client && npm run sync --prefix apps/mobile"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

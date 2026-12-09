@@ -1,1 +1,118 @@
-# MD-market
+# MD Market POS
+
+Sistèm kès offline-first pou MD Market (navigatè, Windows, Linux Parrot, Android).
+Spek teknik la: [docs/SPEC.md](docs/SPEC.md) · Enstalasyon: [docs/DEPLOY.md](docs/DEPLOY.md).
+
+| Pati | Estati |
+|---|---|
+| `packages/shared` — wòl/dwa, kalkil lajan, schema Zod | fini |
+| `apps/api` — API Fastify + PostgreSQL | fini: faz 1, `/system/backup` |
+| `apps/client` — React (kès + jesyon) | fini: kès, retou, peman kredi · voye resi (WhatsApp, PDF) · jesyon (9 seksyon) · alèt stock ba + dat ekspirasyon · ekspò Excel/PDF/CSV · enprimant ESC/POS |
+| `docker/` — PostgreSQL + API + Nginx HTTPS + sovgad | ekri (poko kouri: pa t gen Docker sou machin devlopman an) |
+| `apps/desktop` — Electron Windows/Linux | fini: AppImage + zip Windows · enstalatè NSIS: konpile l sou Windows |
+| `apps/mobile` — Capacitor Android | kòd fini · APK: bezwen Android SDK ([apps/mobile/README.md](apps/mobile/README.md)) |
+
+## Kòmanse (devlopman)
+
+Bezwen Node.js 24+. Pa bezwen Postgres: san `DATABASE_URL`, API a itilize PGlite (Postgres anbake) nan `apps/api/data/`.
+
+```bash
+npm install
+cp apps/api/.env.example apps/api/.env
+npm run db:seed -w @mdmarket/api     # itilizatè, 2 kès, katalòg egzanp (montre sekrè aparèy yo)
+npm run dev:api                      # http://localhost:3000  — dokimantasyon: /docs
+npm run dev:client                   # http://localhost:5173  (lòt tèminal; /api pase pa proxy Vite a)
+```
+
+Premye fwa sou kès la: kite **Adrès sèvè a** vid, chwazi **Nouvo kès (admin)**, konekte ak
+`admin@mdmarket.ht`, bay kès la yon non ak yon prefiks (egz. `K3`). Apre sa chwazi yon kesye epi antre PIN lan.
+
+Kont seed yo: `admin@ | owner@ | manager@ | kesye1@ | kesye2@mdmarket.ht`, modpas `mdmarket123`, PIN `1234`.
+
+**Ekran jesyon**: yon manadjè oswa pwopriyetè konekte ak PIN li, peze bouton **Jesyon** sou kès la epi antre modpas li
+yon fwa (pwodwi ak pri, stock ak envantè, achte, kliyan, rapò; benefis ak journal pou pwopriyetè). Admin lan
+konekte ak **email ak modpas** epi li ateri nan Itilizatè, Aparèy, Journal ak Paramèt. Chanjman yo rive sou kès
+yo touswit.
+
+**Enprimant resi**: bouton enprimant lan (ikòn enprimant) nan ba anlè kès la (dyalòg enprime pa defo; WebUSB/Web Serial nan Chrome/Edge;
+enprimant enstale ak rezo nan aplikasyon Windows/Linux; Bluetooth ak rezo sou Android).
+
+## Aplikasyon yo
+
+```bash
+npm run desktop                            # Electron (bezwen npm install nan apps/desktop yon fwa)
+npm run dist:linux --prefix apps/desktop   # → apps/desktop/out/*.AppImage
+npm run dist:win-zip --prefix apps/desktop # → apps/desktop/out/*-win-x64.zip  (dist:win = NSIS, sou Windows)
+npm run android                            # build kliyan + cap sync; APK: gade apps/mobile/README.md
+```
+
+## Tès
+
+```bash
+npm test          # shared + api + client (Vitest; baz PGlite an memwa, IndexedDB similye) — 211 tès
+npm run typecheck
+TEST_DATABASE_URL=postgres://user:pass@localhost/postgres npm test -w @mdmarket/api   # tès API sou vrè PostgreSQL
+```
+
+Sou yon machin ki gen ti memwa: `NODE_OPTIONS=--max-old-space-size=1536 npx vitest run --maxWorkers=1`.
+
+## Pwodiksyon
+
+Gid konplè (Docker, sètifika, Let's Encrypt, sovgad/restorasyon, san Docker, kès, enprimant):
+[docs/DEPLOY.md](docs/DEPLOY.md). Rezime:
+
+```bash
+cd docker && cp .env.example .env && nano .env     # modpas, JWT_SECRET
+sh certs/self-signed.sh 192.168.1.10 pos.local    # oswa Let's Encrypt
+docker compose up -d --build                      # db + api + web (HTTPS) + backup
+```
+
+San Docker:
+
+```bash
+export DATABASE_URL=postgres://mdmarket:...@db:5432/mdmarket
+export JWT_SECRET=$(openssl rand -base64 48)
+export NODE_ENV=production ADMIN_EMAIL=... ADMIN_PASSWORD=...   # premye admin, sèlman sou baz vid
+npm start -w @mdmarket/api           # aplike migrasyon yo otomatikman lè l demare
+```
+
+Kliyan an: `npm run build:client` bay `apps/client/dist/` (chemen relatif, sèvi l ak Nginx sou menm domèn
+ak API a, oswa mete adrès API a nan ekran konfigirasyon an).
+
+Mete API a dèyè Nginx ak HTTPS (`docker/nginx/`), epi pwograme `docker/backup/backup.sh` nan cron.
+
+## Estrikti
+
+```
+apps/api/src/
+  app.ts             plugins, erè, wout (/api/v1)
+  server.ts          demaraj + migrasyon
+  db/                schema Drizzle, kliyan (pg | PGlite), seed, create-admin
+  lib/               auth (argon2, JWT), RBAC, journal, erè
+  modules/<modil>/   routes.ts (HTTP + Zod) · service.ts (lojik biznis)
+apps/api/drizzle/    migrasyon SQL (0001 = trigger sync + journal append-only)
+packages/shared/src/ permissions.ts · money.ts · schemas.ts · sale-number.ts
+apps/client/src/
+  db/local.ts        baz lokal (Dexie/IndexedDB) + outbox
+  sync/engine.ts     push nan lòd → pull ak cursor, backoff, konfli
+  pos/               panye, peman, katalòg, operasyon lokal (vant, kès, kliyan)
+  features/          setup · auth (PIN) · cash (louvri/fèmen) · pos (ekran vant + dyalòg) · sync · office (jesyon)
+  office/            apèl API tipe · lojik (maj, envantè, peryòd) · ekspò (XLSX/PDF/CSV) · seksyon pa wòl
+  lib/               user-session (JWT + refresh) · escpos · printers · native (pon Electron/Android) · files
+  ui/                kit · Icon + fa-icons (Font Awesome) · TopBar · ticket (modèl tikè) · printing
+  i18n/              ht (sous) · fr
+apps/desktop/        Electron: main.js (app://, IPC enpresyon) · preload.js · printing.js · rawprint.ps1
+apps/mobile/         Capacitor: android/ (MdPrinterPlugin.java, network_security_config.xml)
+docker/              api/web Dockerfile · docker-compose.yml · nginx/ · backup/ · certs/
+```
+
+Chanje schema a: modifye `apps/api/src/db/schema.ts`, epi `npm run db:generate -w @mdmarket/api`.
+
+## Ikòn
+
+Entèfas la sèvi ak ikòn **Font Awesome Free 7.3.1** (SVG), pa emoji. Pou ajoute yon ikòn: mete non l nan
+`apps/client/scripts/fa-icons.mjs`, epi `npm run icons -w @mdmarket/client` (dosye `fontawesome-free-7.3.1-desktop`
+la dwe bò kote depo a, oswa bay chemen an ak `FA_DIR=…`). Sèvi avè l: `<Icon name="print" />`.
+
+Kredi: ikòn [Font Awesome Free](https://fontawesome.com) pa Fonticons, Inc., lisans
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) ([fontawesome.com/license/free](https://fontawesome.com/license/free)).

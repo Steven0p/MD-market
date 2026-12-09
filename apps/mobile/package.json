@@ -1,0 +1,23 @@
+{
+  "name": "mdmarket-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MD Market POS — aplikasyon kès pou Android (Capacitor)",
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "web": "npm run build:client --prefix ../..",
+    "sync": "cap sync android",
+    "open": "cap open android",
+    "apk:debug": "npm run web && cap sync android && cd android && ./gradlew assembleDebug",
+    "apk:release": "npm run web && cap sync android && cd android && ./gradlew assembleRelease",
+    "bundle:release": "npm run web && cap sync android && cd android && ./gradlew bundleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/core": "^9.1.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.1.1"
+  }
+}

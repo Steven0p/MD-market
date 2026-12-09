@@ -1,0 +1,36 @@
+{
+  "name": "@mdmarket/client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json",
+    "icons": "node scripts/fa-icons.mjs"
+  },
+  "dependencies": {
+    "@mdmarket/shared": "*",
+    "dexie": "^4.4.7",
+    "dexie-react-hooks": "^4.4.0",
+    "hash-wasm": "^4.13.0",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "uuidv7": "^1.2.1",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "fake-indexeddb": "^6.2.9",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.2"
+  }
+}

@@ -1,0 +1,41 @@
+# Pake: npm run dist:win (Windows, enstalatè NSIS) · npm run dist:linux (AppImage + .deb)
+appId: ht.mdmarket.pos
+productName: MD Market POS
+copyright: MD Market
+directories:
+  output: out
+  buildResources: build
+files:
+  - src/**/*
+  - "!src/rawprint.ps1"
+  - package.json
+extraResources:
+  - from: ../client/dist
+    to: web
+  - from: src/rawprint.ps1
+    to: rawprint.ps1
+asar: true
+# Enstalatè NSIS la bezwen Windows (oswa Wine sou Linux). Vèsyon zip la (pòtab) bati san Wine.
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  artifactName: MD-Market-POS-${version}-win-${arch}.${ext}
+  icon: build/icon.png
+  # Pa gen sètifika siyati: Windows SmartScreen ap mande konfimasyon premye fwa.
+  signAndEditExecutable: false
+nsis:
+  oneClick: false
+  perMachine: true
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
+  shortcutName: MD Market POS
+  artifactName: MD-Market-POS-Setup-${version}.${ext}
+linux:
+  # .deb: ajoute "homepage" nan package.json (fpm mande l), epi mete deb nan lis la.
+  target: [AppImage]
+  syncDesktopName: true
+  category: Office
+  icon: build/icon.png
+  maintainer: MD Market
+  artifactName: MD-Market-POS-${version}-${arch}.${ext}

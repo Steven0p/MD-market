@@ -1,0 +1,84 @@
+# MD Market POS — Nginx devan API a ak kliyan an.
+# Fichye sa a se yon modèl: imaj nginx la ranplase ${SERVER_NAME}, ${SSL_CERT} ak ${SSL_KEY} lè l demare
+# (sèlman varyab ki defini; $host, $uri… rete jan yo ye).
+
+# DNS Docker: rezoud "api" chak 30 s pou yon redemaraj API a pa kase proxy a.
+resolver 127.0.0.11 valid=30s ipv6=off;
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name ${SERVER_NAME};
+    server_tokens off;
+
+    # Let's Encrypt (certbot --webroot).
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name ${SERVER_NAME};
+    server_tokens off;
+
+    ssl_certificate     ${SSL_CERT};
+    ssl_certificate_key ${SSL_KEY};
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_timeout 1d;
+    ssl_session_tickets off;
+
+    # Yon lo sync (200 operasyon) rete byen anba 5 MB.
+    client_max_body_size 5m;
+
+    gzip on;
+    gzip_vary on;
+    gzip_comp_level 5;
+    gzip_min_length 1024;
+    gzip_types text/css application/javascript application/json image/svg+xml application/wasm;
+
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # API a: menm domèn ak kliyan an, kidonk "Adrès sèvè a" ka rete vid sou kès yo.
+    location /api/ {
+        set $api_upstream http://api:3000;
+        proxy_pass $api_upstream;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+    }
+
+    location = /health {
+        set $api_upstream http://api:3000;
+        proxy_pass $api_upstream;
+        proxy_set_header Host $host;
+        access_log off;
+    }
+
+    # Fichye Vite yo gen yon hash nan non yo: yo ka rete nan kach pou toujou.
+    location /assets/ {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        try_files $uri =404;
+    }
+
+    # index.html: toujou verifye, pou yon nouvo vèsyon rive sou kès yo.
+    location / {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "no-cache" always;
+        try_files $uri $uri/ /index.html;
+    }
+}

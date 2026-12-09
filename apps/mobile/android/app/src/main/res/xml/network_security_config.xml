@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  HTTPS only. Besides the public authorities, the app trusts certificates the user installed on the
+  tablet: a shop whose server runs on the local network with its own CA (docker/certs/self-signed.sh)
+  installs that CA under Settings > Security > Encryption > Install a certificate > CA certificate.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

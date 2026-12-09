@@ -1,0 +1,24 @@
+{
+  "name": "mdmarket-desktop",
+  "productName": "MD Market POS",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MD Market POS — aplikasyon kès pou Windows ak Linux (Electron)",
+  "author": "MD Market",
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "main": "src/main.js",
+  "scripts": {
+    "web": "npm run build:client --prefix ../..",
+    "start": "electron .",
+    "dist:win": "npm run web && electron-builder --win nsis --x64",
+    "dist:linux": "npm run web && electron-builder --linux AppImage --x64",
+    "dist:dir": "npm run web && electron-builder --dir",
+    "dist:win-zip": "npm run web && electron-builder --win zip --x64"
+  },
+  "devDependencies": {
+    "electron": "^45.6.2",
+    "electron-builder": "^26.18.0"
+  },
+  "desktopName": "mdmarket-pos.desktop"
+}

@@ -1,0 +1,234 @@
+import type { ReactNode, SelectHTMLAttributes } from 'react';
+import { useT } from '../i18n/index.ts';
+import { SessionExpiredError } from '../lib/user-session.ts';
+import { useApp } from '../state/app.ts';
+import { Alert, Button, cx, fieldClass } from '../ui/kit.tsx';
+import type { DateRange } from './api.ts';
+import { errorText } from './hooks.ts';
+import { presetRange, type RangePreset } from './logic.ts';
+import { Icon } from '../ui/Icon.tsx';
+
+export function PageHeader({ title, actions }: { title: string; actions?: ReactNode }) {
+  return (
+    <div className="mb-4 flex flex-wrap items-center gap-3">
+      <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
+      <div className="ml-auto flex flex-wrap items-center gap-2">{actions}</div>
+    </div>
+  );
+}
+
+export function Toolbar({ children }: { children: ReactNode }) {
+  return <div className="mb-3 flex flex-wrap items-end gap-2">{children}</div>;
+}
+
+export function Select({ className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
+  return <select {...props} className={cx(fieldClass, 'h-11 pr-8 text-base', className)} />;
+}
+
+export function SearchBox({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
+  return (
+    <input
+      type="search"
+      className={cx(fieldClass, 'h-11 w-full max-w-sm text-base')}
+      placeholder={placeholder}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    />
+  );
+}
+
+export function Checkbox({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <label className="flex h-11 cursor-pointer select-none items-center gap-2 text-sm font-medium text-slate-700">
+      <input type="checkbox" className="h-5 w-5 accent-blue-600" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      {label}
+    </label>
+  );
+}
+
+export function Tabs<T extends string>({ value, onChange, tabs }: { value: T; onChange: (v: T) => void; tabs: { id: T; label: string }[] }) {
+  return (
+    <div className="mb-4 flex gap-1 overflow-x-auto border-b border-slate-200">
+      {tabs.map((tab) => (
+        <button
+          key={tab.id}
+          type="button"
+          onClick={() => onChange(tab.id)}
+          className={cx(
+            '-mb-px shrink-0 border-b-2 px-4 py-2.5 text-sm font-semibold',
+            value === tab.id ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-800',
+          )}
+        >
+          {tab.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Badge({ tone = 'slate', children }: { tone?: 'slate' | 'green' | 'amber' | 'red' | 'blue'; children: ReactNode }) {
+  const tones = {
+    slate: 'bg-slate-100 text-slate-700',
+    green: 'bg-emerald-100 text-emerald-800',
+    amber: 'bg-amber-100 text-amber-900',
+    red: 'bg-rose-100 text-rose-800',
+    blue: 'bg-blue-100 text-blue-800',
+  };
+  return <span className={cx('inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold', tones[tone])}>{children}</span>;
+}
+
+/** Table shell: header row from `columns`, body from children rows. */
+export function DataTable({ columns, children, empty, loading }: { columns: (string | { label: string; right?: boolean })[]; children: ReactNode; empty?: boolean; loading?: boolean }) {
+  const t = useT();
+  return (
+    <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+      <table className="w-full text-sm">
+        <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+          <tr>
+            {columns.map((c, i) => {
+              const col = typeof c === 'string' ? { label: c } : c;
+              return (
+                <th key={i} className={cx('whitespace-nowrap px-3 py-2.5 font-semibold', col.right && 'text-right')}>
+                  {col.label}
+                </th>
+              );
+            })}
+          </tr>
+        </thead>
+        <tbody className={cx('divide-y divide-slate-100', loading && 'opacity-50')}>
+          {children}
+          {empty && !loading && (
+            <tr>
+              <td colSpan={columns.length} className="px-3 py-10 text-center text-slate-400">
+                {t('office.empty')}
+              </td>
+            </tr>
+          )}
+          {empty && loading && (
+            <tr>
+              <td colSpan={columns.length} className="px-3 py-10 text-center text-slate-400">
+                {t('common.loading')}
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export const td = 'px-3 py-2.5 align-middle';
+export const tdNum = 'px-3 py-2.5 text-right font-mono whitespace-nowrap';
+
+export function Pager({ page, pageSize, total, onPage }: { page: number; pageSize: number; total: number; onPage: (p: number) => void }) {
+  const t = useT();
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  if (total <= pageSize) return <p className="mt-2 text-sm text-slate-500">{t('office.count', { n: total })}</p>;
+  return (
+    <div className="mt-3 flex items-center gap-2 text-sm text-slate-600">
+      <span>{t('office.count', { n: total })}</span>
+      <div className="ml-auto flex items-center gap-2">
+        <Button size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>
+          ‹
+        </Button>
+        <span>
+          {page} / {pages}
+        </span>
+        <Button size="sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>
+          ›
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** Shows a load error; an expired session offers to sign in again. */
+export function ErrorBox({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+  const t = useT();
+  if (!error) return null;
+  return (
+    <div className="mb-3">
+      <Alert>
+        <div className="flex items-center gap-3">
+          <span className="flex-1">{errorText(error)}</span>
+          {error instanceof SessionExpiredError ? (
+            <Button size="sm" onClick={() => useApp.getState().setOffice(null)}>
+              {t('office.signInAgain')}
+            </Button>
+          ) : (
+            onRetry && (
+              <Button size="sm" onClick={onRetry}>
+                {t('sync.retry')}
+              </Button>
+            )
+          )}
+        </div>
+      </Alert>
+    </div>
+  );
+}
+
+export function Stat({ label, value, tone }: { label: string; value: ReactNode; tone?: 'red' | 'green' }) {
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white p-4">
+      <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</div>
+      <div className={cx('mt-1 font-mono text-2xl font-bold', tone === 'red' && 'text-rose-700', tone === 'green' && 'text-emerald-700')}>{value}</div>
+    </div>
+  );
+}
+
+const PRESETS: RangePreset[] = ['today', 'yesterday', 'last7', 'thisMonth', 'lastMonth'];
+
+export function DateRangeBar({ value, onChange }: { value: DateRange; onChange: (r: DateRange) => void }) {
+  const t = useT();
+  const timezone = useApp((s) => s.settings.timezone);
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {PRESETS.map((p) => {
+        const r = presetRange(p, new Date(), timezone);
+        const active = r.from === value.from && r.to === value.to;
+        return (
+          <Button key={p} size="sm" variant={active ? 'primary' : 'secondary'} onClick={() => onChange(r)}>
+            {t(`office.range.${p}`)}
+          </Button>
+        );
+      })}
+      <input
+        type="date"
+        aria-label={t('office.range.from')}
+        className={cx(fieldClass, 'h-9 text-sm')}
+        value={value.from}
+        max={value.to}
+        onChange={(e) => e.target.value && onChange({ ...value, from: e.target.value })}
+      />
+      <Icon name="arrow-right" className="text-slate-400" />
+      <input
+        type="date"
+        aria-label={t('office.range.to')}
+        className={cx(fieldClass, 'h-9 text-sm')}
+        value={value.to}
+        min={value.from}
+        onChange={(e) => e.target.value && onChange({ ...value, to: e.target.value })}
+      />
+    </div>
+  );
+}
+
+/** Integer input that reports numbers (or null while empty/invalid). */
+export function IntInput({ value, onChange, min = 0, className, ...rest }: { value: number | null; onChange: (n: number | null) => void; min?: number; className?: string; 'aria-label'?: string; autoFocus?: boolean }) {
+  return (
+    <input
+      inputMode="numeric"
+      className={cx(fieldClass, 'w-full text-right font-mono', className ?? 'h-12 text-lg')}
+      value={value === null ? '' : String(value)}
+      onFocus={(e) => e.target.select()}
+      onChange={(e) => {
+        const raw = e.target.value.replace(min < 0 ? /[^\d-]/g : /\D/g, '');
+        if (raw === '' || raw === '-') return onChange(null);
+        const n = Number(raw);
+        onChange(Number.isSafeInteger(n) ? n : null);
+      }}
+      {...rest}
+    />
+  );
+}

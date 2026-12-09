@@ -1,0 +1,52 @@
+@import "tailwindcss";
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+/* Android app (Capacitor, edge-to-edge) and phones with a notch: keep the UI out of the system
+   bars. viewport-fit=cover is set in index.html; in an ordinary browser window these are 0. */
+#root {
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
+}
+
+body {
+  margin: 0;
+  background: #f1f5f9;
+  color: #0f172a;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+/* Browser printing (ui/printing.ts, no thermal printer): the ticket is rendered into #print-ticket,
+   which is the only thing printed while body has the printing-ticket class. */
+#print-ticket {
+  display: none;
+}
+
+@page {
+  margin: 0;
+}
+
+@media print {
+  html,
+  body {
+    height: auto;
+    background: #fff;
+  }
+  #root {
+    display: none !important;
+  }
+  body.printing-ticket #print-ticket {
+    display: block;
+    width: 72mm;
+    padding: 3mm 4mm;
+    color: #000;
+    font-size: 11px;
+    line-height: 1.35;
+  }
+}

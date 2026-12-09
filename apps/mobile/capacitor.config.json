@@ -1,0 +1,12 @@
+{
+  "appId": "ht.mdmarket.pos",
+  "appName": "MD Market POS",
+  "webDir": "../client/dist",
+  "server": {
+    "androidScheme": "https",
+    "hostname": "localhost"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
