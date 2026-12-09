@@ -15,7 +15,9 @@ RUN npm run build -w @mdmarket/client
 
 FROM nginx:1.28-alpine
 # Modèl yo pase nan envsubst lè kontenè a demare (SERVER_NAME, SSL_CERT, SSL_KEY).
-COPY docker/nginx/default.conf.template /etc/nginx/templates/default.conf.template
+# Railway: NGINX_TEMPLATE=railway.conf.template (HTTP sou $PORT, HTTPS la fèt pa Railway).
+ARG NGINX_TEMPLATE=default.conf.template
+COPY docker/nginx/${NGINX_TEMPLATE} /etc/nginx/templates/default.conf.template
 COPY docker/nginx/security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY --from=build /app/apps/client/dist /usr/share/nginx/html
 ENV SERVER_NAME=_ \

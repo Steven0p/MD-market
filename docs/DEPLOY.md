@@ -215,3 +215,29 @@ enprimant lan vin wouj epi vant lan pa bloke. Papye 80 mm (48 karaktè) oswa 58 
 - [ ] Chak kès gen pwòp prefiks li (K1, K2…) epi li ka vann san entènèt (koupe Wi-Fi a pou teste)
 - [ ] Enprimant: tès enpresyon, aksan, koupe, tiwa
 - [ ] Kont seed yo (`mdmarket123`, PIN `1234`) **pa egziste** sou baz pwodiksyon an
+
+## 8. Railway (sèvè sou entènèt)
+
+Se yon lòt fason pou mete sèvè a sou pye, san Docker sou yon machin ou jere: Railway bati menm Dockerfile yo
+epi li bay HTTPS la. Pwojè a gen 3 sèvis:
+
+| Sèvis | Sa l ye | Varyab |
+|---|---|---|
+| `Postgres` | Modèl PostgreSQL Railway (vèsyon 18), sovgad otomatik chak jou ak chak semèn | — |
+| `api` | `docker/api.Dockerfile`, pa gen domèn piblik | `RAILWAY_DOCKERFILE_PATH=docker/api.Dockerfile`, `NODE_ENV=production`, `HOST=::`, `PORT=3000`, `DATABASE_URL=${{Postgres.DATABASE_URL}}`, `JWT_SECRET` (`openssl rand -base64 48`), `TRUST_PROXY=true`, `CORS_ORIGINS=app://mdmarket,https://localhost,capacitor://localhost` |
+| `web` | `docker/web.Dockerfile` ak modèl Nginx Railway la (HTTP sou `$PORT`, HTTPS la fèt pa Railway) | `RAILWAY_DOCKERFILE_PATH=docker/web.Dockerfile`, `NGINX_TEMPLATE=railway.conf.template`, `PORT=8080`, `API_UPSTREAM=http://api.railway.internal:3000`, `NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1` |
+
+Navigatè a wè sèlman `web`: Nginx sèvi kliyan an epi l voye `/api` ak `/health` bay `api` sou rezo prive
+Railway la. Sou kès yo, "Adrès sèvè a" se domèn `web` la (`https://<non>.up.railway.app` oswa domèn pa w).
+
+- **Premye administratè**: mete `ADMIN_EMAIL` ak `ADMIN_PASSWORD` sou `api` anvan premye deplwaman an, apre sa
+  **efase `ADMIN_PASSWORD`** (`railway variable delete ADMIN_PASSWORD --service api`).
+- **Mete yon nouvo vèsyon** (nan rasin depo a, apre `railway link`):
+
+  ```bash
+  railway up --service api --ci -m "deskripsyon"
+  railway up --service web --ci -m "deskripsyon"
+  ```
+
+- **Jounal**: `railway logs --service api`. **Sovgad**: onglè *Backups* sèvis `Postgres` la nan tablo Railway la.
+- Ba sovgad la nan *Paramèt* rete "pa konfigire" sou Railway: se Railway ki fè sovgad yo, pa script `backup` la.

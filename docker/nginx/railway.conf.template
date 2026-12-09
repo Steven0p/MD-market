@@ -1,0 +1,58 @@
+# MD Market POS — Nginx sou Railway (sèvis "web"). Railway bay HTTPS la deja, kidonk isit se HTTP sou ${PORT}.
+# Varyab sèvis la: PORT, API_UPSTREAM (egzanp http://api.railway.internal:3000),
+# NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1 (imaj nginx la mete DNS entèn Railway la nan NGINX_LOCAL_RESOLVERS).
+# Bati ak NGINX_TEMPLATE=railway.conf.template (gade web.Dockerfile).
+
+resolver ${NGINX_LOCAL_RESOLVERS} valid=10s;
+
+server {
+    listen ${PORT};
+    listen [::]:${PORT};
+    server_name _;
+    server_tokens off;
+
+    # Yon lo sync (200 operasyon) rete byen anba 5 MB.
+    client_max_body_size 5m;
+
+    gzip on;
+    gzip_vary on;
+    gzip_comp_level 5;
+    gzip_min_length 1024;
+    gzip_types text/css application/javascript application/json image/svg+xml application/wasm;
+
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # API a sou rezo prive Railway la: menm domèn ak kliyan an pou navigatè a.
+    location /api/ {
+        set $api_upstream ${API_UPSTREAM};
+        proxy_pass $api_upstream;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;
+        proxy_read_timeout 60s;
+    }
+
+    location = /health {
+        set $api_upstream ${API_UPSTREAM};
+        proxy_pass $api_upstream;
+        proxy_set_header Host $host;
+        access_log off;
+    }
+
+    # Fichye Vite yo gen yon hash nan non yo: yo ka rete nan kach pou toujou.
+    location /assets/ {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        try_files $uri =404;
+    }
+
+    # index.html: toujou verifye, pou yon nouvo vèsyon rive sou kès yo.
+    location / {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "no-cache" always;
+        try_files $uri $uri/ /index.html;
+    }
+}
