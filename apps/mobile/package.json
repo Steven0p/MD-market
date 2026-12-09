@@ -9,7 +9,7 @@
     "web": "npm run build:client --prefix ../..",
     "sync": "cap sync android",
     "open": "cap open android",
-    "apk:debug": "npm run web && cap sync android && cd android && ./gradlew assembleDebug",
+    "apk:debug": "npm run web && cap sync android && cd android && ./gradlew :app:assembleDebug",
     "apk:release": "npm run web && cap sync android && cd android && ./gradlew assembleRelease",
     "bundle:release": "npm run web && cap sync android && cd android && ./gradlew bundleRelease"
   },

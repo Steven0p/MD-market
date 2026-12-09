@@ -1,16 +1,17 @@
 # MD Market POS
 
 Sistèm kès offline-first pou MD Market (navigatè, Windows, Linux Parrot, Android).
-Spek teknik la: [docs/SPEC.md](docs/SPEC.md) · Enstalasyon: [docs/DEPLOY.md](docs/DEPLOY.md).
+Manyèl itilizatè (kesye, manadjè, administratè): [docs/MANYEL.md](docs/MANYEL.md) · Spek teknik la: [docs/SPEC.md](docs/SPEC.md) ·
+Enstalasyon: [docs/DEPLOY.md](docs/DEPLOY.md) · Rapò tès: [docs/RAPO-TES.md](docs/RAPO-TES.md).
 
 | Pati | Estati |
 |---|---|
 | `packages/shared` — wòl/dwa, kalkil lajan, schema Zod | fini |
 | `apps/api` — API Fastify + PostgreSQL | fini: faz 1, `/system/backup` |
-| `apps/client` — React (kès + jesyon) | fini: kès, retou, peman kredi · voye resi (WhatsApp, PDF) · jesyon (9 seksyon) · alèt stock ba + dat ekspirasyon · ekspò Excel/PDF/CSV · enprimant ESC/POS |
+| `apps/client` — React (kès + jesyon) | fini: kès, retou, peman kredi · voye resi (WhatsApp, PDF) · jesyon (9 seksyon) · enpòte pwodwi Excel/CSV · alèt stock ba + dat ekspirasyon · ekspò Excel/PDF/CSV · enprimant ESC/POS |
 | `docker/` — PostgreSQL + API + Nginx HTTPS + sovgad | ekri (poko kouri: pa t gen Docker sou machin devlopman an) |
-| `apps/desktop` — Electron Windows/Linux | fini: AppImage + zip Windows · enstalatè NSIS: konpile l sou Windows |
-| `apps/mobile` — Capacitor Android | kòd fini · APK: bezwen Android SDK ([apps/mobile/README.md](apps/mobile/README.md)) |
+| `apps/desktop` — Electron Windows/Linux | fini: `.deb` (Debian/Ubuntu/Parrot) + AppImage + zip Windows · enstalatè NSIS: konpile l sou Windows |
+| `apps/mobile` — Capacitor Android | fini: APK debug konpile epi verifye (poko sou yon vrè tablèt) · vèsyon siyen: [apps/mobile/README.md](apps/mobile/README.md) |
 
 ## Kòmanse (devlopman)
 
@@ -34,6 +35,9 @@ yon fwa (pwodwi ak pri, stock ak envantè, achte, kliyan, rapò; benefis ak jour
 konekte ak **email ak modpas** epi li ateri nan Itilizatè, Aparèy, Journal ak Paramèt. Chanjman yo rive sou kès
 yo touswit.
 
+**Enpòte pwodwi**: Jesyon → Pwodwi ak pri → **Enpòte**. Chwazi yon fichye Excel (`.xlsx`) oswa CSV (oswa telechaje
+modèl la), gade sa ki pral fèt (nouvo, chanjman pri ak ansyen valè a, erè pa liy), epi konfime. Règ yo: SPEC §6.11.
+
 **Enprimant resi**: bouton enprimant lan (ikòn enprimant) nan ba anlè kès la (dyalòg enprime pa defo; WebUSB/Web Serial nan Chrome/Edge;
 enprimant enstale ak rezo nan aplikasyon Windows/Linux; Bluetooth ak rezo sou Android).
 
@@ -41,16 +45,22 @@ enprimant enstale ak rezo nan aplikasyon Windows/Linux; Bluetooth ak rezo sou An
 
 ```bash
 npm run desktop                            # Electron (bezwen npm install nan apps/desktop yon fwa)
-npm run dist:linux --prefix apps/desktop   # → apps/desktop/out/*.AppImage
+npm run dist:linux --prefix apps/desktop   # → apps/desktop/out/*.AppImage + *-amd64.deb (dist:deb = .deb sèlman)
 npm run dist:win-zip --prefix apps/desktop # → apps/desktop/out/*-win-x64.zip  (dist:win = NSIS, sou Windows)
 npm run android                            # build kliyan + cap sync; APK: gade apps/mobile/README.md
 ```
 
+Si rezo a pa estab pandan yon build (`getaddrinfo EAI_AGAIN github.com`), electron-builder ka travay san rezo:
+mete `-c.electronDist=<Electron dekonprese>` (egz. yon kopi `apps/desktop/node_modules/electron/dist` san
+`resources/default_app.asar`) epi, pou `.deb` la, `CUSTOM_FPM_PATH=<fpm ki deja nan ~/.cache/electron-builder>`.
+
 ## Tès
 
 ```bash
-npm test          # shared + api + client (Vitest; baz PGlite an memwa, IndexedDB similye) — 211 tès
+npm test          # shared + api + client (Vitest; baz PGlite an memwa, IndexedDB similye) — 226 tès
 npm run typecheck
+npm run bench:reports -w @mdmarket/api   # pèfòmans rapò ak 6 mwa vant (~10 min)
+node apps/client/scripts/jounen-tes.mjs  # jounen tès nan Firefox (sou yon KOPI baz demo a; gade tèt fichye a)
 TEST_DATABASE_URL=postgres://user:pass@localhost/postgres npm test -w @mdmarket/api   # tès API sou vrè PostgreSQL
 ```
 

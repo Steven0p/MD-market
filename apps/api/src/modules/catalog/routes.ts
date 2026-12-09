@@ -3,11 +3,13 @@ import {
   categoryUpdateSchema,
   paginationSchema,
   productCreateSchema,
+  productImportSchema,
   productUpdateSchema,
   uuidSchema,
 } from '@mdmarket/shared';
 import { z } from 'zod';
 import { type App, created, ctx, userAuth, zod } from '../../lib/http.ts';
+import { importProducts } from './import.ts';
 import {
   createCategory,
   createProduct,
@@ -66,6 +68,12 @@ export async function catalogRoutes(app: App) {
       '/products',
       { schema: { tags, body: productCreateSchema }, preHandler: userAuth('product.write') },
       async (req, reply) => created(reply, await createProduct(db, req.body, ctx(req))),
+    );
+    // Spreadsheet import (SPEC §6.11): dryRun first for the preview, then the same rows for real.
+    r.post(
+      '/products/import',
+      { schema: { tags, body: productImportSchema }, preHandler: userAuth('product.write') },
+      async (req) => importProducts(db, req.body, ctx(req)),
     );
     r.patch(
       '/products/:id',

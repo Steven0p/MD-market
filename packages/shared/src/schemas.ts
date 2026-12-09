@@ -117,6 +117,30 @@ export const productCreateSchema = z.object({
 });
 export const productUpdateSchema = productCreateSchema.omit({ id: true }).partial();
 
+/** Product import from a spreadsheet (SPEC §6.11): one call per batch, rows keep their line number. */
+export const PRODUCT_IMPORT_MAX_ROWS = 1000;
+export const productImportRowSchema = z.object({
+  /** Line in the file, echoed back in the results. */
+  row: z.number().int().min(1),
+  name: z.string().trim().min(1).max(200),
+  sku: optionalText(50),
+  barcode: optionalText(64),
+  /** Category name; created when it does not exist (matched without case). */
+  category: optionalText(100),
+  salePrice: centsSchema,
+  costPrice: centsSchema.optional(),
+  taxRate: taxRateSchema.optional(),
+  minStock: z.number().int().min(0).max(1_000_000).optional(),
+  quickKey: z.boolean().optional(),
+  /** Opening stock, for new products only (a stock move `in`). */
+  stock: z.number().int().min(0).max(1_000_000).optional(),
+});
+export const productImportSchema = z.object({
+  /** Plan only: nothing is written. */
+  dryRun: z.boolean().default(false),
+  rows: z.array(productImportRowSchema).min(1).max(PRODUCT_IMPORT_MAX_ROWS),
+});
+
 // ---------------------------------------------------------------- stock & purchases
 export const stockMoveCreateSchema = z
   .object({
@@ -321,6 +345,8 @@ export type UserCreateInput = z.infer<typeof userCreateSchema>;
 export type UserUpdateInput = z.infer<typeof userUpdateSchema>;
 export type ProductCreateInput = z.infer<typeof productCreateSchema>;
 export type ProductUpdateInput = z.infer<typeof productUpdateSchema>;
+export type ProductImportRow = z.infer<typeof productImportRowSchema>;
+export type ProductImportInput = z.input<typeof productImportSchema>;
 export type StockMoveCreateInput = z.infer<typeof stockMoveCreateSchema>;
 export type InventoryCreateInput = z.infer<typeof inventoryCreateSchema>;
 export type PurchaseCreateInput = z.infer<typeof purchaseCreateSchema>;

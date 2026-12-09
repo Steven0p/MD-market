@@ -1,4 +1,4 @@
-# Pake: npm run dist:win (Windows, enstalatè NSIS) · npm run dist:linux (AppImage + .deb)
+# Pake: npm run dist:win (Windows, enstalatè NSIS) · npm run dist:linux (AppImage + .deb) · npm run dist:deb
 appId: ht.mdmarket.pos
 productName: MD Market POS
 copyright: MD Market
@@ -32,10 +32,18 @@ nsis:
   shortcutName: MD Market POS
   artifactName: MD-Market-POS-Setup-${version}.${ext}
 linux:
-  # .deb: ajoute "homepage" nan package.json (fpm mande l), epi mete deb nan lis la.
-  target: [AppImage]
+  target: [AppImage, deb]
+  # Non pwogram nan ak pakè a: /opt/MD Market POS/mdmarket-pos, kòmand `mdmarket-pos`.
+  executableName: mdmarket-pos
   syncDesktopName: true
   category: Office
   icon: build/icon.png
   maintainer: MD Market
+  artifactName: MD-Market-POS-${version}-${arch}.${ext}
+# Debian / Ubuntu / Parrot: sudo apt install ./MD-Market-POS-<vèsyon>-amd64.deb
+deb:
+  packageName: mdmarket-pos
+  synopsis: Kès MD Market (mache san entènèt)
+  priority: optional
+  packageCategory: misc
   artifactName: MD-Market-POS-${version}-${arch}.${ext}

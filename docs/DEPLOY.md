@@ -157,7 +157,8 @@ Chak kès se yon "aparèy" (Jesyon → *Aparèy*, admin). Premye fwa, ekran konf
 |---|---|---|
 | Navigatè (Chrome/Edge rekòmande) | Ouvri `https://<sèvè a>` | Kite l vid (menm adrès ak paj la) |
 | Windows 10/11 | `MD-Market-POS-0.1.0-win-x64.zip`: dekonprese l (egz. `C:\MD Market POS`), lanse `MD Market POS.exe`, mete yon chouchou sou biwo a. Enstalatè NSIS: `npm run dist:win` **sou Windows** | Obligatwa, `https://…` |
-| Linux | `MD-Market-POS-0.1.0-x86_64.AppImage`: `chmod +x` epi lanse l | Obligatwa |
+| Linux (Debian, Ubuntu, Parrot) | `sudo apt install ./MD-Market-POS-0.1.0-amd64.deb`, answit chèche *MD Market POS* nan meni an (kòmand: `mdmarket-pos`). Pou retire l: `sudo apt remove mdmarket-pos` | Obligatwa |
+| Lòt Linux | `MD-Market-POS-0.1.0-x86_64.AppImage`: `chmod +x` epi lanse l | Obligatwa |
 | Android 8+ | APK la (gade [apps/mobile/README.md](../apps/mobile/README.md)) | Obligatwa, `https://` sèlman |
 
 - Aplikasyon Windows/Linux la ka louvri an mòd kiosk (ekran plen, pa ka fèmen fasilman):

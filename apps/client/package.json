@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json",
-    "icons": "node scripts/fa-icons.mjs"
+    "icons": "node scripts/fa-icons.mjs",
+    "e2e:jounen-tes": "node scripts/jounen-tes.mjs"
   },
   "dependencies": {
     "@mdmarket/shared": "*",

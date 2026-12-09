@@ -19,6 +19,7 @@ import { Badge, Checkbox, DataTable, ErrorBox, IntInput, PageHeader, Pager, Sear
 import { useApp } from '../../state/app.ts';
 import { Alert, Button, cx, Field, Modal, MoneyInput, TextInput } from '../../ui/kit.tsx';
 import { Icon } from '../../ui/Icon.tsx';
+import { ProductImportDialog } from './ProductImport.tsx';
 
 const pct = (bp: number) => `${(bp / 100).toLocaleString('fr-FR')} %`;
 
@@ -38,6 +39,7 @@ export function ProductsPage() {
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<Product | 'new' | null>(null);
   const [managingCategories, setManagingCategories] = useState(false);
+  const [importing, setImporting] = useState(false);
 
   useEffect(() => setPage(1), [q, categoryId, status]);
   const categories = useRemote(listCategories, []);
@@ -62,6 +64,9 @@ export function ProductsPage() {
         actions={
           <>
             <Button onClick={() => setManagingCategories(true)}>{t('office.categories')}</Button>
+            <Button data-testid="import-open" onClick={() => setImporting(true)}>
+              <Icon name="file-import" /> {t('office.import.button')}
+            </Button>
             <Button variant="primary" onClick={() => setEditing('new')}>
               <Icon name="plus" /> {t('office.product.new')}
             </Button>
@@ -131,6 +136,17 @@ export function ProductsPage() {
           onSaved={() => {
             setEditing(null);
             products.reload();
+          }}
+        />
+      )}
+      {importing && (
+        <ProductImportDialog
+          categories={categories.data ?? []}
+          onClose={() => setImporting(false)}
+          onDone={() => {
+            setImporting(false);
+            products.reload();
+            categories.reload();
           }}
         />
       )}

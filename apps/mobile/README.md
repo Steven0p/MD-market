@@ -35,6 +35,10 @@ npm run apk:debug           # konpile kliyan an + cap sync + gradle
 # APK: android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
+Sou yon machin ki gen ti memwa (7 Go RAM san swap), Gradle ka bloke tout machin nan. Fèmen ekstansyon
+Gradle VS Code la (li kouri pwòp daemon pa l), epi konpile ak yon sèl travayè:
+`./gradlew :app:assembleDebug --no-daemon --max-workers=1 "-Dorg.gradle.jvmargs=-Xmx1g"` nan `android/`.
+
 Lè w chanje kliyan an sèlman: `npm run android` nan rasin depo a (build + `cap sync`), apre sa
 `npm run open` pou louvri pwojè a nan Android Studio.
 

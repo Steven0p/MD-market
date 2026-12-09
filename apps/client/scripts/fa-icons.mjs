@@ -28,6 +28,7 @@ const ICONS = {
   copy: 'solid/copy',
   'delete-left': 'solid/delete-left',
   download: 'solid/download',
+  'file-import': 'solid/file-import',
   'file-pdf': 'solid/file-pdf',
   'floppy-disk': 'solid/floppy-disk',
   gear: 'solid/gear',

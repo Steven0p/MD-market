@@ -377,6 +377,41 @@ katalòg la, sa ekri nan journal la (`sale.price_mismatch`).
 - Kòd erè (`PrinterError`): `NOT_SUPPORTED`, `NOT_CONFIGURED`, `NOT_FOUND`, `NO_ENDPOINT`, `SEND_FAILED`,
   `BLUETOOTH_OFF`, `PERMISSION_DENIED` (plugin Android an voye menm kòd yo), tradui ht/fr.
 
+### 6.11 Enpòte pwodwi (Excel/CSV)
+
+Pou mete katalòg la an plas oswa chanje anpil pri yon sèl kou (Jesyon → Pwodwi ak pri → *Enpòte*).
+
+- **Fichye**: `.xlsx` (Excel, LibreOffice, Google Sheets) oswa CSV (`;`, `,` oswa tab; UTF-8 oswa Windows-1252 jan
+  Excel an franse anrejistre l). Premye fèy la sèlman. Yon ansyen `.xls` refize ak yon mesaj ki di kijan pou
+  anrejistre l an `.xlsx`. Maksimòm 10 Mo ak 5 000 liy pa fichye. Kliyan an li fichye a li menm (`office/import.ts`,
+  san bibliyotèk): `DecompressionStream` dekonprese `.xlsx` la.
+- **Kolòn**: liy tit la se premye liy nan 30 premye yo ki gen yon kolòn non ak yon kolòn pri vant. Non kolòn yo
+  rekonèt an kreyòl, franse oswa angle, san konte aksan, majiskil ni sa ki nan parantèz (`Non`/`Nom`/`Désignation`,
+  `Pri vant`/`Prix de vente`/`PV`, `Kòd ba`/`Code-barres`/`EAN`, `SKU`/`Référence`, `Kategori`/`Famille`,
+  `Pri achte`/`Prix d'achat`, `TCA`/`TVA`, `Stock minimòm`/`Seuil`, `Bouton rapid`, `Stock inisyal`/`Quantité`).
+  Lòt kolòn yo pa itilize (ekran an di ki yo). Yon modèl `.xlsx` ka telechaje nan fenèt la.
+- **Valè**: pri `1 250,00`, `1250.5`, `125 HTG` oswa yon selil nonm; TCA `10`, `10 %` oswa yon selil pousantaj
+  (0,1); `wi`/`oui`/`x`/`1` pou bouton rapid. Yon kaz vid = pa chanje valè pwodwi a (oswa valè pa defo a pou yon
+  nouvo pwodwi: pri achte 0, TCA paramèt la, stock minimòm 0). Yon kòd ba Excel chanje an `7,46E+12` refize (pa gen
+  tout chif yo ankò). Liy vid sote; nimewo liy yo se nimewo Excel la.
+- **Rekonesans**: pa kòd ba, answit pa SKU, answit (sèlman si liy lan pa gen ni kòd ba ni SKU) pa non san konte
+  majiskil. Pwodwi a jwenn → li chanje (sèlman chan ki diferan; yon pwodwi dezaktive vin aktif ankò). Pa jwenn →
+  li kreye. Kategori yo jwenn oswa kreye pa non (san konte majiskil).
+- **Erè pa liy** (liy lan sote, lòt yo pase): non oswa pri vant ki manke, valè ki pa bon, menm kòd ba/SKU/non
+  de fwa nan fichye a (`DUPLICATE_IN_FILE`; kliyan an tcheke tout fichye a, sèvè a chak demann), kòd ba yon pwodwi
+  ak SKU yon lòt (`BARCODE_SKU_MISMATCH`), plizyè pwodwi ak menm non an (`AMBIGUOUS_NAME`), dwa ki manke
+  (`FORBIDDEN`).
+- **Stock inisyal**: sèlman pou yon nouvo pwodwi, kòm mouvman `in` rezon « Stock inisyal (enpòtasyon) ». Pou yon
+  pwodwi ki egziste, stock la pa chanje (nòt « fè yon envantè »).
+- **De etap**: `dryRun: true` bay sa ki t ap fèt (nouvo, chanjman ak ansyen valè yo, menm jan, erè, nouvo kategori)
+  san ekri anyen; apre konfimasyon menm liy yo voye ankò. Chak demann (1 000 liy maksimòm) ekri nan yon sèl
+  tranzaksyon. Yon fichye ki gen plis pase 1 000 liy pati an plizyè demann youn apre lòt; si youn echwe, sa ki
+  deja pase rete, epi voye menm fichye a ankò pa double anyen (pwodwi yo rekonèt, stock inisyal la pa ajoute ankò).
+- **Dwa**: `product.write` pou enpòte; `price.change` pou chanje pri vant oswa pri achte yon pwodwi ki egziste;
+  `stock.manage` pou stock inisyal.
+- **Journal**: `product.create`, `product.price_change`, `product.update`, `stock.move`, `category.create` ak
+  `detail.import = true`, plis yon liy `product.import` ak total yo. Kès yo resevwa chanjman yo nan pwochen sync.
+
 ---
 
 ## 7. Wòl ak dwa (RBAC)
@@ -452,6 +487,7 @@ Blokaj: 5 echèk → kont lan bloke 15 min. Limit to: 10 demann/min/IP sou `logi
 | POST | `/products` | manager+ | Kreye |
 | PATCH | `/products/:id` | manager+ | Modifye (chanjman pri → journal) |
 | DELETE | `/products/:id` | manager+ | Dezaktive |
+| POST | `/products/import` | manager+ | Enpòte liy yon fichye (§6.11): `{ dryRun, rows[] }` (1–1 000 liy) → total + rezilta chak liy |
 
 ### 8.4 Stock ak achte
 
@@ -689,6 +725,9 @@ Tès otomatik (Vitest, `npm test`), chak fichye ak yon baz PGlite an memwa:
 - Sistèm: `/system/backup` (pa konfigire, eta li, 403 manadjè/kesye, 401 san token).
 - Ekspirasyon: lo FIFO (ekspire, byento, lwen, san dat), apre yon sòti stock, `expiryAlertDays`, pwodwi inaktif,
   403 kesye, `days` envalid.
+- Enpòtasyon pwodwi: `dryRun` pa ekri anyen; kreyasyon (yon sèl kategori kèlkeswa majiskil, stock inisyal, journal,
+  kès la resevwa pwodwi yo nan pull); chanjman pa kòd ba, SKU, non (ak ansyen valè yo), pwodwi dezaktive ki retounen,
+  stock pa touche pou yon pwodwi ki egziste, dezyèm enpòtasyon = menm jan; kòd erè yo; 403 kesye/admin, 400 validasyon.
 - Tès API yo pase sou PGlite ak sou PostgreSQL 17 (`TEST_DATABASE_URL`).
 
 Tès kliyan (`apps/client/test`):
@@ -717,6 +756,10 @@ Tès kliyan (`apps/client/test`):
   fèb epi vlope ankò lè yon trouso kle reponn, retou sou kle navigatè; migrasyon done ansyen yo yon sèl fwa; kle pèdi → itilizatè/kliyan efase, kurseur 0,
   vant pa touche. Entegrasyon: PIN ki desann chifre epi ki toujou verifye, kliyan ki kreye sou kès la chifre, telefòn
   li efase nan outbox la apre push.
+- Enpòtasyon (li fichye): tit kreyòl/franse/angle; CSV Excel franse (Windows-1252, `;`, `1 250,00`, `10 %`); `.xlsx`
+  LibreOffice (dekonprese, tèks pataje, selil pousantaj, kòd ba nimerik); modèl la li tèt li; liy ki pa bon ak kòd
+  `7,46E+12`; liy doub nan tout fichye a; limit liy; fichye ki pa itilizab (`.xls`, pa gen tit, vid, zip san fèy);
+  CSV ak gimè; pake 1 000 liy ak rezilta yo mete ansanm.
 - Ikòn: pa gen emoji nan sous entèfas la ni nan tradiksyon yo; chak ikòn Font Awesome jenere gen yon viewBox ak yon
   chemen, chak seksyon jesyon gen yon ikòn.
 
@@ -726,9 +769,16 @@ rezo (tès, resi, tiwa, erè), aplikasyon Electron anbale, pati web Android la a
 voye resi (WhatsApp, PDF, kopye) ak alèt ekspirasyon (stock → rapò → Excel, paramèt), done lokal chifre (IndexedDB
 li dirèkteman: pa gen PIN, telefòn ni sekrè an klè; koneksyon PIN; kle pèdi → ekran rekiperasyon → nouvo sekrè →
 itilizatè yo tounen), Electron ak `safeStorage` vrè (kle a vlope, li louvri ankò apre yon redemaraj; sou machin
-devlopman an KWallet pa reponn → `basic_text` fèb, jan sa dwe ye).
+devlopman an KWallet pa reponn → `basic_text` fèb, jan sa dwe ye), enpòtasyon pwodwi (CSV Excel franse → apèsi:
+1 chanjman pri ak ansyen valè a, 2 nouvo ak nouvo kategori, 2 erè; anyen pa ekri anvan konfimasyon; apre: pri,
+stock inisyal, kategori kòrèk; modèl la telechaje), aplikasyon `.deb` la (konfigirasyon, PIN, jesyon, enpòtasyon).
 
-Total: shared 14 + API 84 + kliyan 113 = **211**.
+**Jounen tès** (`apps/client/scripts/jounen-tes.mjs`, kritè akseptasyon): 10 vant ak rezo + 20 san rezo (5 atik
+chak), yon anilasyon san rezo ak PIN manadjè, retou rezo, fèmti kès; sèvè a dwe bay stock = vant, rapò jounen = vant,
+lajan atann = lajan konte. **Pèfòmans rapò** (`npm run bench:reports -w @mdmarket/api`): 6 mwa vant sou 2 kès, chak
+rapò mezire. Rezilta yo: [RAPO-TES.md](RAPO-TES.md).
+
+Total: shared 14 + API 89 + kliyan 123 = **226**.
 
 Kritè akseptasyon (cahier de charge §12) ki depann de backend lan:
 stock = vant apre yon jounen tès; rapò jounen = lajan nan kès; chak wòl fè sèlman sa li gen dwa;
@@ -743,8 +793,8 @@ stock = vant apre yon jounen tès; rapò jounen = lajan nan kès; chak wòl fè 
 | 1. Backend debaz | Monorepo, shared, schema + migrasyon, auth, RBAC, katalòg, stock, kès, vant, retou, achte, kliyan, rapò JSON, paramèt, journal, sync, tès, OpenAPI | **fini** |
 | 2. Backend konplè | Ekspò Excel/PDF/CSV, Docker/Nginx/HTTPS, sovgad otomatik + restorasyon | **fini** (Docker/Nginx poko janm kouri: pa t gen Docker sou machin devlopman an). Resi PDF/WhatsApp (F6) ak alèt ekspirasyon (F10) fèt tou |
 | 3. Client React | Kès (panye, scanner klavye, peman, F2–F10, retou, peman kredi), baz lokal + fil sync, ekran jesyon (pwodwi, stock, achte, kliyan, rapò, itilizatè, aparèy, journal, paramèt) | **fini** |
-| 4. Anbalaj | Electron (Windows/Linux), Capacitor (Android), enprimant ESC/POS, tiwa | **fini nan kòd**: AppImage Linux ak zip Windows konpile; enstalatè NSIS bezwen Windows; APK Android bezwen Android SDK (poko konpile). Done lokal chifre (§10.1) fèt. Rete: iOS |
-| 5. Pilòt | Yon kès, fòmasyon, ajisteman, tès sou vrè enprimant | |
+| 4. Anbalaj | Electron (Windows/Linux), Capacitor (Android), enprimant ESC/POS, tiwa | **fini nan kòd**: `.deb` ak AppImage Linux, zip Windows konpile (`.deb` la teste: simulasyon `apt install` pa jwenn okenn depandans ki manke sou Parrot, aplikasyon an demare epi enpòte pwodwi); enstalatè NSIS bezwen Windows; APK Android debug konpile epi verifye (`aapt2`, `apksigner`), poko enstale sou yon vrè tablèt. Done lokal chifre (§10.1) fèt. Rete: iOS |
+| 5. Pilòt | Yon kès, fòmasyon, ajisteman, tès sou vrè enprimant | Manyèl itilizatè ekri ([MANYEL.md](MANYEL.md)); enpòtasyon pwodwi Excel/CSV (§6.11) pou mete katalòg la |
 
 ### Pa nan v1
 
@@ -765,7 +815,7 @@ Menm build web la (`apps/client/dist`) nan twa fòm. Kòd la konnen koki a pa `l
 | Enprimant | Dyalòg, WebUSB, Web Serial | Dyalòg, enstale (RAW), rezo | Dyalòg, Bluetooth, rezo |
 | Ekspò | Telechajman | Dyalòg "Anrejistre" | Fèy "Pataje" Android (`shareFile`) |
 | Kle done lokal (§10.1) | IndexedDB (fèb) | `safeStorage`: DPAPI / trouso kle Linux | Android Keystore |
-| Pake | — | `npm run dist:linux` (AppImage), `dist:win` (NSIS, sou Windows), `dist:win-zip` | `npm run apk:debug` / `apk:release` (apps/mobile) |
+| Pake | — | `npm run dist:linux` (AppImage + `.deb`), `dist:deb`, `dist:win` (NSIS, sou Windows), `dist:win-zip` | `npm run apk:debug` / `apk:release` (apps/mobile) |
 
 - **Electron** (`apps/desktop`): yon sèl egzanplè; `--kiosk`/`MDMARKET_KIOSK=1`; F11; `MDMARKET_USER_DATA` pou yon
   pwofil apa. Enpresyon RAW: Windows → `winspool` (PowerShell + P/Invoke, `rawprint.ps1`), Linux → `lp -o raw`;

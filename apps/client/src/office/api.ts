@@ -1,4 +1,4 @@
-import type { Role, Settings } from '@mdmarket/shared';
+import type { ProductImportRow, Role, Settings } from '@mdmarket/shared';
 import type { UserSession } from '../lib/user-session.ts';
 
 /** Typed back-office calls (SPEC §8). Shapes mirror the API services. */
@@ -59,6 +59,30 @@ export const createProduct = (s: UserSession, input: ProductInput & { id?: strin
   s.request<Product>('POST', '/products', { body: input });
 export const updateProduct = (s: UserSession, id: string, patch: Partial<ProductInput>) =>
   s.request<Product>('PATCH', `/products/${id}`, { body: patch });
+
+/** Spreadsheet import (SPEC §6.11): dryRun for the preview, then the same rows for real. */
+export interface ImportRowResult {
+  row: number;
+  name: string;
+  action: 'create' | 'update' | 'unchanged' | 'error';
+  productId?: string;
+  changes?: string[];
+  before?: Record<string, unknown>;
+  stock?: number;
+  note?: string;
+  error?: { code: string; message: string };
+}
+export interface ImportResult {
+  dryRun: boolean;
+  created: number;
+  updated: number;
+  unchanged: number;
+  failed: number;
+  newCategories: string[];
+  rows: ImportRowResult[];
+}
+export const importProducts = (s: UserSession, rows: ProductImportRow[], dryRun: boolean) =>
+  s.request<ImportResult>('POST', '/products/import', { body: { dryRun, rows } });
 
 // ---------------------------------------------------------------- stock
 export type StockMoveType = 'in' | 'out' | 'adjust' | 'loss';
