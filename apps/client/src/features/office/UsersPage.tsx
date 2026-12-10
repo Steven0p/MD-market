@@ -2,10 +2,10 @@ import { ROLES, type Role } from '@mdmarket/shared';
 import { useState } from 'react';
 import { useT } from '../../i18n/index.ts';
 import { formatDateTime } from '../../lib/format.ts';
-import { createUser, listUsers, updateUser, type User, type UserPatch } from '../../office/api.ts';
+import { createUser, deleteUser, listUsers, updateUser, type User, type UserPatch } from '../../office/api.ts';
 import { useMutation, useRemote } from '../../office/hooks.ts';
 import { changedFields } from '../../office/logic.ts';
-import { Badge, Checkbox, DataTable, ErrorBox, PageHeader, Select, td, Toolbar } from '../../office/ui.tsx';
+import { Badge, Checkbox, DataTable, DeleteDialog, ErrorBox, PageHeader, RowActions, Select, td, Toolbar } from '../../office/ui.tsx';
 import { finePointer } from '../../lib/pointer.ts';
 import { useApp } from '../../state/app.ts';
 import { Alert, Button, cx, Field, Modal, TextInput } from '../../ui/kit.tsx';
@@ -17,8 +17,10 @@ const PIN_RE = /^\d{4,6}$/;
 export function UsersPage() {
   const t = useT();
   const timezone = useApp((s) => s.settings.timezone);
+  const me = useApp((s) => s.office?.user.id);
   const users = useRemote(listUsers, []);
   const [editing, setEditing] = useState<User | 'new' | null>(null);
+  const [deleting, setDeleting] = useState<User | null>(null);
   const rows = users.data ?? [];
   const now = Date.now();
 
@@ -36,7 +38,18 @@ export function UsersPage() {
         <p className="text-sm text-slate-500">{t('office.user.syncHint')}</p>
       </Toolbar>
       <ErrorBox error={users.error} onRetry={users.reload} />
-      <DataTable loading={users.loading} empty={rows.length === 0} columns={[t('customer.name'), t('login.email'), t('office.user.role'), 'PIN', t('office.status')]}>
+      <DataTable
+        loading={users.loading}
+        empty={rows.length === 0}
+        columns={[
+          t('customer.name'),
+          t('login.email'),
+          t('office.user.role'),
+          'PIN',
+          t('office.status'),
+          { label: t('office.actions'), right: true },
+        ]}
+      >
         {rows.map((u) => {
           const locked = u.lockedUntil && new Date(u.lockedUntil).getTime() > now;
           return (
@@ -56,6 +69,7 @@ export function UsersPage() {
                   <Badge tone="green">{t('office.active')}</Badge>
                 )}
               </td>
+              <RowActions name={u.name} onEdit={() => setEditing(u)} onDelete={u.id === me ? undefined : () => setDeleting(u)} />
             </tr>
           );
         })}
@@ -69,6 +83,20 @@ export function UsersPage() {
             users.reload();
           }}
         />
+      )}
+      {deleting && (
+        <DeleteDialog
+          name={deleting.name}
+          onDelete={(s) => deleteUser(s, deleting.id)}
+          onClose={() => setDeleting(null)}
+          onDeleted={() => {
+            setDeleting(null);
+            users.reload();
+          }}
+        >
+          <p>{t('office.delete.user')}</p>
+          {deleting.active && <p className="text-sm text-slate-500">{t('office.delete.orDeactivate')}</p>}
+        </DeleteDialog>
       )}
     </>
   );

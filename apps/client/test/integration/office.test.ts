@@ -14,6 +14,7 @@ import { SessionExpiredError, UserSession } from '../../src/lib/user-session.ts'
 import * as office from '../../src/office/api.ts';
 import { changedFields, planInventory, presetRange } from '../../src/office/logic.ts';
 import { addProduct, emptyCart } from '../../src/pos/cart.ts';
+import { buildCatalogue } from '../../src/pos/catalogue.ts';
 import { completeSale, openCashSession } from '../../src/pos/operations.ts';
 import { makePayment } from '../../src/pos/payment.ts';
 import { SyncEngine } from '../../src/sync/engine.ts';
@@ -202,6 +203,47 @@ describe('back-office ⇄ server', () => {
     expect((await office.listUsers(admin)).some((u) => u.email === 'rose@test.ht')).toBe(true);
   });
 
+  it('deletes, and the registers stop selling, crediting and letting in what is gone', async () => {
+    const { db, engine } = register();
+    const category = await office.createCategory(manager, 'Pou efase');
+    const product = await office.createProduct(manager, {
+      name: 'Bonbon siwo', barcode: '7469990999', sku: null, categoryId: category.id,
+      salePrice: 2_500, costPrice: 1_500, taxRate: 0, minStock: 0, quickKey: true, active: true,
+    });
+    const customer = await office.createCustomer(manager, { name: 'Ti Jak' });
+    const user = await office.createUser(admin, { name: 'Lina', email: 'lina@test.ht', password: 'lina-password-1', role: 'cashier', pin: '1357' });
+    const { device } = await office.createDevice(admin, { name: 'Kès 9', prefix: 'K9' });
+    await engine.syncNow();
+    expect(buildCatalogue(await db.products.toArray(), await db.categories.toArray()).byCode('7469990999')?.id).toBe(product.id);
+
+    expect(await office.deleteProduct(manager, product.id)).toEqual({ id: product.id });
+    await office.deleteCategory(manager, category.id);
+    await office.deleteCustomer(manager, customer.id);
+    await office.deleteUser(admin, user.id);
+    await office.deleteDevice(admin, device.id);
+    await engine.syncNow();
+
+    const catalogue = buildCatalogue(await db.products.toArray(), await db.categories.toArray());
+    expect(catalogue.byCode('7469990999')).toBeUndefined();
+    expect(catalogue.categories.some((c) => c.id === category.id)).toBe(false);
+    expect(await db.products.get(product.id)).toMatchObject({ name: 'Bonbon siwo', active: false }); // the name, for old tickets
+    expect(await db.customers.get(customer.id)).toMatchObject({ active: false });
+    expect(await db.users.get(user.id)).toMatchObject({ active: false, pinHash: null });
+    expect((await office.listDevices(admin)).some((d) => d.id === device.id)).toBe(false);
+    await expect(UserSession.login(api, 'lina@test.ht', 'lina-password-1')).rejects.toMatchObject({ status: 401 });
+
+    // The barcode is free for another product, on the registers too.
+    const next = await office.createProduct(manager, {
+      name: 'Bonbon nouvo', barcode: '7469990999', sku: null, categoryId: null,
+      salePrice: 3_000, costPrice: 2_000, taxRate: 0, minStock: 0, quickKey: false, active: true,
+    });
+    await engine.syncNow();
+    expect(buildCatalogue(await db.products.toArray(), []).byCode('7469990999')?.id).toBe(next.id);
+
+    await expect(office.deleteUser(admin, env.users.admin)).rejects.toMatchObject({ code: 'SELF_DELETE' });
+    await expect(office.deleteUser(manager, env.users.cashier)).rejects.toMatchObject({ status: 403 });
+  });
+
   it('changes the dollar rate for every register', async () => {
     const settings = await office.updateSettings(admin, { usdRate: 131.25 });
     expect(settings.usdRate).toBe(131.25);
@@ -256,7 +298,7 @@ describe('back-office on a device that is not a register', () => {
     await app().openOffice(baseUrl, 'manager@test.ht', PASSWORD);
     await app().loadOfficeCatalogue();
     const session = app().office!;
-    expect(app().productNames.size).toBe((await office.listProducts(session, {})).total);
+    expect(app().productNames.size).toBe((await office.listProducts(session, { deleted: true })).total);
 
     const product = await office.createProduct(session, {
       name: 'Luil Gourmet 1L', barcode: '7469990777', sku: null, categoryId: null,
@@ -268,6 +310,13 @@ describe('back-office on a device that is not a register', () => {
     await app().loadOfficeCatalogue();
     expect(app().productNames.get(product.id)).toBe('Luil Gourmet 1L');
     expect(app().catalogue.byCode('7469990777')?.id).toBe(product.id);
+
+    // Deleted: no longer offered for new orders, but the old ones still show its name.
+    await office.deleteProduct(session, product.id);
+    app().officeChanged();
+    await app().loadOfficeCatalogue();
+    expect(app().catalogue.byCode('7469990777')).toBeUndefined();
+    expect(app().productNames.get(product.id)).toBe('Luil Gourmet 1L');
 
     // Nothing stays on a device that is not a register, and there is no till to go back to.
     expect(await app().db.products.count()).toBe(0);
@@ -285,6 +334,16 @@ describe('back-office on a device that is not a register', () => {
     });
     const received = await office.receivePurchase(session, purchase.id, []);
     expect(received.status).toBe('received');
+    await expect(office.deletePurchase(session, purchase.id)).rejects.toMatchObject({ code: 'PURCHASE_RECEIVED' });
+
+    const draft = await office.createPurchase(session, {
+      id: newId(), supplierId: supplier.id, note: null, items: [{ productId: product!.id, qty: 1, unitCost: 1_000, expiryDate: null }],
+    });
+    await expect(office.deleteSupplier(session, supplier.id)).rejects.toMatchObject({ code: 'SUPPLIER_IN_DRAFT' });
+    expect(await office.deletePurchase(session, draft.id)).toEqual({ id: draft.id });
+    await office.deleteSupplier(session, supplier.id);
+    expect((await office.listSuppliers(session)).some((x) => x.id === supplier.id)).toBe(false);
+    expect((await office.getPurchase(session, purchase.id)).supplier.name).toBe('Depo Delmas');
     app().lock();
   });
 });

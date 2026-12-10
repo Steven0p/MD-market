@@ -23,11 +23,11 @@ export async function loadOfficeBasics(s: UserSession): Promise<{ settings: Sett
 
 const PAGE_SIZE = 500; // the most the API accepts
 
-/** Every product, active or not: names for purchases and inventories, search for new orders. */
+/** Every product, deleted ones too: names for old purchases and inventories; search for new orders finds the active ones. */
 export async function loadAllProducts(s: UserSession): Promise<LocalProduct[]> {
   const rows: LocalProduct[] = [];
   for (let page = 1; ; page++) {
-    const res = await listProducts(s, { page, pageSize: PAGE_SIZE });
+    const res = await listProducts(s, { deleted: true, page, pageSize: PAGE_SIZE });
     rows.push(...res.items.map((p) => ({ ...p, version: 0 })));
     if (res.items.length < PAGE_SIZE || rows.length >= res.total) return rows;
   }

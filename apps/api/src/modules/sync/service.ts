@@ -4,7 +4,7 @@ import type { FastifyBaseLogger } from 'fastify';
 import { z } from 'zod';
 import type { DB } from '../../db/client.ts';
 import { categories, customers, devices, products, sales, settings, stockMoves, syncOps, users } from '../../db/schema.ts';
-import { assertCan, loadActiveActor, type ServiceContext } from '../../lib/context.ts';
+import { assertCan, loadActorAt, type ServiceContext } from '../../lib/context.ts';
 import { AppError, notFound } from '../../lib/errors.ts';
 import type { DeviceInfo } from '../../lib/http.ts';
 import { closeSession, openSession } from '../cash-sessions/service.ts';
@@ -94,7 +94,8 @@ export async function push(db: DB, device: DeviceInfo, input: SyncPushInput, ip:
     }
     let outcome: Omit<OpResult, 'opId'>;
     try {
-      const actor = await loadActiveActor(db, op.actorId);
+      const when = op.data.createdAt ?? op.data.openedAt ?? op.data.closedAt;
+      const actor = await loadActorAt(db, op.actorId, typeof when === 'string' ? when : undefined);
       if (!actor) throw new AppError(403, 'ACTOR_INVALID', 'Itilizatè ki fè aksyon an pa egziste oswa li pa aktif');
       assertCan(actor, OP_PERMISSION[op.type]);
       const data = syncOpDataSchemas[op.type].parse(op.data);

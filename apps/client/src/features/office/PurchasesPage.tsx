@@ -7,12 +7,15 @@ import {
   cancelPurchase,
   createPurchase,
   createSupplier,
+  deletePurchase,
+  deleteSupplier,
   getPurchase,
   listPurchases,
   listSuppliers,
   type Purchase,
   type PurchaseInput,
   type PurchaseStatus,
+  type PurchaseSummary,
   receivePurchase,
   type Supplier,
   updatePurchase,
@@ -20,7 +23,7 @@ import {
 } from '../../office/api.ts';
 import { useMutation, useProductNames, useRemote } from '../../office/hooks.ts';
 import { emptyToNull } from '../../office/logic.ts';
-import { Badge, Checkbox, DataTable, ErrorBox, IntInput, PageHeader, Pager, SearchBox, Select, Tabs, td, tdNum, Toolbar } from '../../office/ui.tsx';
+import { Badge, Checkbox, DataTable, DeleteDialog, ErrorBox, IntInput, PageHeader, Pager, RowActions, SearchBox, Select, Tabs, td, tdNum, Toolbar } from '../../office/ui.tsx';
 import { finePointer } from '../../lib/pointer.ts';
 import { useApp } from '../../state/app.ts';
 import { Alert, Button, cx, Field, fieldClass, Modal, MoneyInput, TextInput } from '../../ui/kit.tsx';
@@ -56,12 +59,19 @@ function PurchaseList() {
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<Purchase | 'new' | null>(null);
   const [viewing, setViewing] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<PurchaseSummary | null>(null);
+  const opening = useMutation();
   const suppliers = useRemote((s) => listSuppliers(s), []);
   const purchases = useRemote(
     (s) => listPurchases(s, { status: status || undefined, supplierId: supplierId || undefined, page }),
     [status, supplierId, page],
   );
   const items = purchases.data?.items ?? [];
+  // The list has no lines: read the order before editing it.
+  const edit = async (id: string) => {
+    const purchase = await opening.run((s) => getPurchase(s, id));
+    if (purchase) setEditing(purchase);
+  };
 
   return (
     <>
@@ -94,10 +104,18 @@ function PurchaseList() {
         </div>
       )}
       <ErrorBox error={purchases.error ?? suppliers.error} onRetry={purchases.reload} />
+      <ErrorBox error={opening.error} />
       <DataTable
         loading={purchases.loading}
         empty={items.length === 0}
-        columns={[t('receipt.date'), t('office.purchase.supplier'), t('office.status'), { label: t('common.total'), right: true }, t('office.purchase.receivedAt')]}
+        columns={[
+          t('receipt.date'),
+          t('office.purchase.supplier'),
+          t('office.status'),
+          { label: t('common.total'), right: true },
+          t('office.purchase.receivedAt'),
+          { label: t('office.actions'), right: true },
+        ]}
       >
         {items.map((p) => (
           <tr key={p.id} className="cursor-pointer hover:bg-brand-50/50" onClick={() => setViewing(p.id)}>
@@ -108,6 +126,12 @@ function PurchaseList() {
             </td>
             <td className={tdNum}>{money(p.total)}</td>
             <td className={cx(td, 'whitespace-nowrap')}>{p.receivedAt ? formatDateTime(p.receivedAt, timezone) : ''}</td>
+            <RowActions
+              name={p.supplierName}
+              onView={p.status === 'draft' ? undefined : () => setViewing(p.id)}
+              onEdit={p.status === 'draft' ? () => void edit(p.id) : undefined}
+              onDelete={p.status === 'received' ? undefined : () => setDeleting(p)}
+            />
           </tr>
         ))}
       </DataTable>
@@ -135,6 +159,21 @@ function PurchaseList() {
             setViewing(id);
           }}
         />
+      )}
+      {deleting && (
+        <DeleteDialog
+          name={`${deleting.supplierName} · ${htg(deleting.total)}`}
+          affectsRegister={false}
+          onDelete={(s) => deletePurchase(s, deleting.id)}
+          onClose={() => setDeleting(null)}
+          onDeleted={() => {
+            setDeleting(null);
+            if (items.length === 1 && page > 1) setPage(page - 1);
+            else purchases.reload();
+          }}
+        >
+          <p>{t('office.delete.purchase')}</p>
+        </DeleteDialog>
       )}
     </>
   );
@@ -484,6 +523,7 @@ function SupplierList() {
   const suppliers = useRemote((s) => listSuppliers(s), []);
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<Supplier | 'new' | null>(null);
+  const [deleting, setDeleting] = useState<Supplier | null>(null);
   const rows = useMemo(() => {
     const q = normalize(query);
     return (suppliers.data ?? []).filter((s) => !q || normalize(`${s.name} ${s.phone ?? ''}`).includes(q));
@@ -500,14 +540,16 @@ function SupplierList() {
         </div>
       </Toolbar>
       <ErrorBox error={suppliers.error} onRetry={suppliers.reload} />
-      <DataTable loading={suppliers.loading} empty={rows.length === 0} columns={[t('customer.name'), t('customer.phone'), t('office.supplier.email'), t('office.supplier.address'), '']}>
+      <DataTable loading={suppliers.loading} empty={rows.length === 0} columns={[t('customer.name'), t('customer.phone'), t('office.supplier.email'), t('office.supplier.address'), { label: t('office.actions'), right: true }]}>
         {rows.map((s) => (
           <tr key={s.id} className={cx('cursor-pointer hover:bg-brand-50/50', !s.active && 'opacity-50')} onClick={() => setEditing(s)}>
-            <td className={cx(td, 'font-semibold')}>{s.name}</td>
+            <td className={cx(td, 'font-semibold')}>
+              {s.name} {!s.active && <Badge>{t('office.inactive')}</Badge>}
+            </td>
             <td className={td}>{s.phone}</td>
             <td className={td}>{s.email}</td>
             <td className={td}>{s.address}</td>
-            <td className={td}>{!s.active && <Badge>{t('office.inactive')}</Badge>}</td>
+            <RowActions name={s.name} onEdit={() => setEditing(s)} onDelete={() => setDeleting(s)} />
           </tr>
         ))}
       </DataTable>
@@ -520,6 +562,21 @@ function SupplierList() {
             suppliers.reload();
           }}
         />
+      )}
+      {deleting && (
+        <DeleteDialog
+          name={deleting.name}
+          affectsRegister={false}
+          onDelete={(s) => deleteSupplier(s, deleting.id)}
+          onClose={() => setDeleting(null)}
+          onDeleted={() => {
+            setDeleting(null);
+            suppliers.reload();
+          }}
+        >
+          <p>{t('office.delete.supplier')}</p>
+          {deleting.active && <p className="text-sm text-slate-500">{t('office.delete.orDeactivate')}</p>}
+        </DeleteDialog>
       )}
     </>
   );

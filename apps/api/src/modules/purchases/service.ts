@@ -1,5 +1,5 @@
 import type { PurchaseCreateInput, PurchaseReceiveInput } from '@mdmarket/shared';
-import { and, asc, count, desc, eq, ilike, inArray, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, isNull, type SQL } from 'drizzle-orm';
 import type { DB } from '../../db/client.ts';
 import { storeDayFilters } from '../../lib/dates.ts';
 import { products, purchaseItems, purchases, stockMoves, suppliers } from '../../db/schema.ts';
@@ -12,13 +12,13 @@ import { escapeLike } from '../catalog/service.ts';
 type SupplierInput = { name?: string; phone?: string | null; email?: string | null; address?: string | null; active?: boolean };
 
 export function listSuppliers(db: DB, q?: string, active?: boolean) {
-  const filters: SQL[] = [];
+  const filters: SQL[] = [isNull(suppliers.deletedAt)];
   if (q) filters.push(ilike(suppliers.name, `%${escapeLike(q)}%`));
   if (active !== undefined) filters.push(eq(suppliers.active, active));
   return db
     .select()
     .from(suppliers)
-    .where(filters.length ? and(...filters) : undefined)
+    .where(and(...filters))
     .orderBy(asc(suppliers.name));
 }
 
@@ -33,10 +33,31 @@ export async function createSupplier(db: DB, input: SupplierInput & { name: stri
 }
 
 export async function updateSupplier(db: DB, id: string, input: SupplierInput, ctx: ServiceContext) {
-  const [row] = await db.update(suppliers).set(input).where(eq(suppliers.id, id)).returning();
+  const [row] = await db
+    .update(suppliers)
+    .set(input)
+    .where(and(eq(suppliers.id, id), isNull(suppliers.deletedAt)))
+    .returning();
   if (!row) throw notFound('Founisè a', 'SUPPLIER_NOT_FOUND');
   await audit(db, ctx, { action: 'supplier.update', entity: 'supplier', entityId: id, detail: { changed: Object.keys(input) } });
   return row;
+}
+
+/** Received orders keep the supplier's name; one that is still a draft has to be settled first. */
+export async function deleteSupplier(db: DB, id: string, ctx: ServiceContext) {
+  await db.transaction(async (tx) => {
+    const [row] = await tx.select().from(suppliers).where(and(eq(suppliers.id, id), isNull(suppliers.deletedAt))).for('update');
+    if (!row) throw notFound('Founisè a', 'SUPPLIER_NOT_FOUND');
+    const [draft] = await tx
+      .select({ id: purchases.id })
+      .from(purchases)
+      .where(and(eq(purchases.supplierId, id), eq(purchases.status, 'draft')))
+      .limit(1);
+    if (draft) throw conflict('SUPPLIER_IN_DRAFT', 'Founisè sa a gen yon bon d’achte ki poko resevwa. Resevwa l oswa efase l anvan.');
+    await tx.update(suppliers).set({ deletedAt: new Date(), active: false }).where(eq(suppliers.id, id));
+    await audit(tx, ctx, { action: 'supplier.delete', entity: 'supplier', entityId: id, detail: { name: row.name } });
+  });
+  return { id };
 }
 
 // ---------------------------------------------------------------- purchases
@@ -90,7 +111,7 @@ export async function getPurchase(db: DB, id: string) {
 
 async function assertProductsExist(db: DB, ids: string[]) {
   const unique = [...new Set(ids)];
-  const rows = await db.select({ id: products.id }).from(products).where(inArray(products.id, unique));
+  const rows = await db.select({ id: products.id }).from(products).where(and(inArray(products.id, unique), isNull(products.deletedAt)));
   if (rows.length !== unique.length) {
     const known = new Set(rows.map((r) => r.id));
     throw badRequest('PRODUCT_NOT_FOUND', 'Gen pwodwi ki pa egziste', { missing: unique.filter((id) => !known.has(id)) });
@@ -98,7 +119,7 @@ async function assertProductsExist(db: DB, ids: string[]) {
 }
 
 async function assertSupplier(db: DB, id: string) {
-  const [row] = await db.select({ id: suppliers.id }).from(suppliers).where(eq(suppliers.id, id));
+  const [row] = await db.select({ id: suppliers.id }).from(suppliers).where(and(eq(suppliers.id, id), isNull(suppliers.deletedAt)));
   if (!row) throw badRequest('SUPPLIER_NOT_FOUND', 'Founisè a pa egziste');
 }
 
@@ -240,4 +261,24 @@ export async function cancelPurchase(db: DB, id: string, ctx: ServiceContext) {
     await audit(tx, ctx, { action: 'purchase.cancel', entity: 'purchase', entityId: id });
   });
   return getPurchase(db, id);
+}
+
+/** A draft or a cancelled order never moved stock: it is really removed. The journal remembers it. */
+export async function deletePurchase(db: DB, id: string, ctx: ServiceContext) {
+  await db.transaction(async (tx) => {
+    const [row] = await tx.select().from(purchases).where(eq(purchases.id, id)).for('update');
+    if (!row) throw notFound('Bon d’achte a', 'PURCHASE_NOT_FOUND');
+    if (row.status === 'received') {
+      throw conflict('PURCHASE_RECEIVED', 'Machandiz bon sa a deja antre nan stock: li pa ka efase ankò');
+    }
+    const [supplier] = await tx.select({ name: suppliers.name }).from(suppliers).where(eq(suppliers.id, row.supplierId));
+    await tx.delete(purchases).where(eq(purchases.id, id)); // its lines follow (on delete cascade)
+    await audit(tx, ctx, {
+      action: 'purchase.delete',
+      entity: 'purchase',
+      entityId: id,
+      detail: { supplier: supplier?.name ?? null, total: row.total, status: row.status },
+    });
+  });
+  return { id };
 }

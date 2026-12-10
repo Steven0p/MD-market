@@ -33,16 +33,12 @@ describe('products', () => {
     expect(dup.body.error.code).toBe('BARCODE_TAKEN');
   });
 
-  it('logs price changes and deactivates instead of deleting', async () => {
+  it('logs price changes', async () => {
     const p = await createProduct(env, { salePrice: 10_000 });
     const res = await env.call('PATCH', `/products/${p.id}`, { token: env.tokens.manager, body: { salePrice: 12_000 } });
     expect(res.body.salePrice).toBe(12_000);
     const logs = await auditActions(env, 'product.price_change');
     expect(logs.find((l) => l.entityId === p.id)?.detail.salePrice).toEqual({ from: 10_000, to: 12_000 });
-
-    const del = await env.call('DELETE', `/products/${p.id}`, { token: env.tokens.manager });
-    expect(del.status).toBe(200);
-    expect(del.body.active).toBe(false);
   });
 
   it('cashiers cannot create products or change prices', async () => {
@@ -314,7 +310,7 @@ describe('expiry alert (cahier de charge F10)', () => {
     const gone = await createProduct(env, { name: 'Ansyen' });
     await receive(supplier.body.id, p.id, 3, day(20));
     await receive(supplier.body.id, gone.id, 3, day(1));
-    expect((await env.call('DELETE', `/products/${gone.id}`, { token: env.tokens.manager })).status).toBe(200);
+    expect((await env.call('PATCH', `/products/${gone.id}`, { token: env.tokens.manager, body: { active: false } })).status).toBe(200);
 
     let res = await report();
     expect(res.body.days).toBe(30);

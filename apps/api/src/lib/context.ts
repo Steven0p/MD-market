@@ -33,6 +33,21 @@ export async function loadActiveActor(db: DB, userId: string): Promise<Actor | u
   return { id: row.id, name: row.name, email: row.email, role: row.role };
 }
 
+/**
+ * The person behind something a register did while offline. Someone deleted since then still counts
+ * for what they did before: nobody could bring the account back to let those sales in.
+ */
+export async function loadActorAt(db: DB, userId: string, when: string | undefined): Promise<Actor | undefined> {
+  const active = await loadActiveActor(db, userId);
+  if (active || !when) return active;
+  const [row] = await db
+    .select({ id: users.id, name: users.name, email: users.email, role: users.role, deletedAt: users.deletedAt })
+    .from(users)
+    .where(eq(users.id, userId));
+  if (!row?.deletedAt || !(new Date(when) <= row.deletedAt)) return undefined;
+  return { id: row.id, name: row.name, email: row.email, role: row.role };
+}
+
 export interface AuditEntry {
   action: string;
   entity?: string;

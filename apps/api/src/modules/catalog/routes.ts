@@ -13,7 +13,8 @@ import { importProducts } from './import.ts';
 import {
   createCategory,
   createProduct,
-  deactivateProduct,
+  deleteCategory,
+  deleteProduct,
   getProduct,
   listCategories,
   listProducts,
@@ -47,6 +48,11 @@ export async function catalogRoutes(app: App) {
       { schema: { tags, params: idParams, body: categoryUpdateSchema }, preHandler: userAuth('product.write') },
       async (req) => updateCategory(db, req.params.id, req.body, ctx(req)),
     );
+    r.delete(
+      '/categories/:id',
+      { schema: { tags, params: idParams }, preHandler: userAuth('product.write') },
+      async (req) => deleteCategory(db, req.params.id, ctx(req)),
+    );
   }
 
   // Products
@@ -57,6 +63,7 @@ export async function catalogRoutes(app: App) {
       barcode: z.string().trim().max(64).optional(),
       categoryId: uuidSchema.optional(),
       active: boolQuery,
+      deleted: boolQuery,
     });
     r.get('/products', { schema: { tags, querystring: listQuery }, preHandler: userAuth() }, async (req) =>
       listProducts(db, req.query),
@@ -83,7 +90,7 @@ export async function catalogRoutes(app: App) {
     r.delete(
       '/products/:id',
       { schema: { tags, params: idParams }, preHandler: userAuth('product.write') },
-      async (req) => deactivateProduct(db, req.params.id, ctx(req)),
+      async (req) => deleteProduct(db, req.params.id, ctx(req)),
     );
   }
 }

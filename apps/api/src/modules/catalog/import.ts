@@ -1,5 +1,5 @@
 import { can, type ProductImportRow } from '@mdmarket/shared';
-import { eq, inArray, or, type SQL, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, or, type SQL, sql } from 'drizzle-orm';
 import type { DB } from '../../db/client.ts';
 import { auditLog, categories, products, stockMoves } from '../../db/schema.ts';
 import type { ServiceContext } from '../../lib/context.ts';
@@ -91,13 +91,13 @@ async function plan(db: DB, rows: ProductImportRow[], ctx: ServiceContext): Prom
   if (barcodes.length) conditions.push(inArray(products.barcode, barcodes));
   if (skus.length) conditions.push(inArray(products.sku, skus));
   if (names.length) conditions.push(inArray(sql`lower(${products.name})`, names));
-  const existing = conditions.length ? await db.select().from(products).where(or(...conditions)) : [];
+  const existing = conditions.length ? await db.select().from(products).where(and(isNull(products.deletedAt), or(...conditions))) : [];
   const byBarcode = new Map(existing.filter((p) => p.barcode).map((p) => [p.barcode!, p]));
   const bySku = new Map(existing.filter((p) => p.sku).map((p) => [p.sku!, p]));
   const byName = new Map<string, ProductRow[]>();
   for (const p of existing) byName.set(key(p.name), [...(byName.get(key(p.name)) ?? []), p]);
 
-  const categoryIds = new Map((await db.select().from(categories)).map((c) => [key(c.name), c.id]));
+  const categoryIds = new Map((await db.select().from(categories).where(isNull(categories.deletedAt))).map((c) => [key(c.name), c.id]));
   const newCategories = new Map<string, { id: string; name: string }>();
 
   const seenBarcode = new Map<string, number>();

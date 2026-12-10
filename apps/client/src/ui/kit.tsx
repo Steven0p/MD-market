@@ -8,12 +8,13 @@ const cx = (...classes: (string | false | null | undefined)[]) => classes.filter
 export { cx };
 
 // ---------------------------------------------------------------- Button
-type Variant = 'primary' | 'pay' | 'secondary' | 'danger' | 'ghost';
+type Variant = 'primary' | 'pay' | 'secondary' | 'danger' | 'danger-outline' | 'ghost';
 const variants: Record<Variant, string> = {
   primary: 'bg-brand-600 text-white hover:bg-brand-700 disabled:bg-brand-300',
   pay: 'bg-emerald-600 text-white hover:bg-emerald-700 disabled:bg-emerald-300',
   secondary: 'bg-white text-slate-800 border border-slate-300 hover:bg-slate-50 disabled:text-slate-400',
   danger: 'bg-rose-600 text-white hover:bg-rose-700 disabled:bg-rose-300',
+  'danger-outline': 'bg-white text-rose-700 border border-rose-200 hover:bg-rose-50 disabled:text-rose-300',
   ghost: 'bg-transparent text-slate-700 hover:bg-slate-200/60 disabled:text-slate-400',
 };
 // sm: 36 px is fine for a mouse; a finger needs 44.

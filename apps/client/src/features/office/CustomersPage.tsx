@@ -2,10 +2,10 @@ import { can } from '@mdmarket/shared';
 import { useState } from 'react';
 import { useT } from '../../i18n/index.ts';
 import { formatDateTime, htg, money } from '../../lib/format.ts';
-import { type Customer, createCustomer, getCustomer, listCustomers, updateCustomer } from '../../office/api.ts';
+import { type Customer, createCustomer, deleteCustomer, getCustomer, listCustomers, updateCustomer } from '../../office/api.ts';
 import { useDebounced, useMutation, useRemote } from '../../office/hooks.ts';
 import { changedFields, emptyToNull } from '../../office/logic.ts';
-import { Badge, Checkbox, DataTable, ErrorBox, Pager, PageHeader, SearchBox, td, tdNum, Toolbar } from '../../office/ui.tsx';
+import { Badge, Checkbox, DataTable, DeleteDialog, ErrorBox, Pager, PageHeader, RowActions, SearchBox, td, tdNum, Toolbar } from '../../office/ui.tsx';
 import { paymentLabelKey } from '../../pos/tickets.ts';
 import { finePointer } from '../../lib/pointer.ts';
 import { useApp } from '../../state/app.ts';
@@ -17,10 +17,13 @@ const PAGE_SIZE = 50;
 /** Customers and their credit (SPEC §6.9). Payments themselves are taken at the register. */
 export function CustomersPage() {
   const t = useT();
+  const role = useApp((s) => s.user?.role);
+  const canDelete = !!role && can(role, 'customer.credit');
   const [q, setQ] = useState('');
   const [page, setPage] = useState(1);
   const [onlyOwing, setOnlyOwing] = useState(false);
   const [editing, setEditing] = useState<Customer | 'new' | null>(null);
+  const [deleting, setDeleting] = useState<Customer | null>(null);
   const query = useDebounced(q);
   const list = useRemote(
     (s) => listCustomers(s, { q: query || undefined, owing: onlyOwing || undefined, page, pageSize: PAGE_SIZE }),
@@ -72,6 +75,7 @@ export function CustomersPage() {
           { label: t('customer.balance'), right: true },
           { label: t('office.customer.creditLimit'), right: true },
           t('office.status'),
+          { label: t('office.actions'), right: true },
         ]}
       >
         {rows.map((c) => {
@@ -91,6 +95,7 @@ export function CustomersPage() {
                   <Badge tone="green">{t('office.active')}</Badge>
                 )}
               </td>
+              <RowActions name={c.name} onEdit={() => setEditing(c)} onDelete={canDelete ? () => setDeleting(c) : undefined} />
             </tr>
           );
         })}
@@ -105,6 +110,21 @@ export function CustomersPage() {
             list.reload();
           }}
         />
+      )}
+      {deleting && (
+        <DeleteDialog
+          name={deleting.name}
+          onDelete={(s) => deleteCustomer(s, deleting.id)}
+          onClose={() => setDeleting(null)}
+          onDeleted={() => {
+            setDeleting(null);
+            if (rows.length === 1 && page > 1) setPage(page - 1);
+            else list.reload();
+          }}
+        >
+          <p>{t('office.delete.customer')}</p>
+          {deleting.active && <p className="text-sm text-slate-500">{t('office.delete.orDeactivate')}</p>}
+        </DeleteDialog>
       )}
     </>
   );

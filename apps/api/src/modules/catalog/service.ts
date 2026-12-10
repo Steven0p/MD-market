@@ -1,7 +1,7 @@
 import type { ProductCreateInput, ProductUpdateInput } from '@mdmarket/shared';
-import { and, asc, count, eq, ilike, or, type SQL } from 'drizzle-orm';
+import { and, asc, count, eq, ilike, isNull, or, type SQL } from 'drizzle-orm';
 import type { DB } from '../../db/client.ts';
-import { categories, products } from '../../db/schema.ts';
+import { categories, products, purchaseItems, purchases } from '../../db/schema.ts';
 import { assertCan, audit, type Page, pageArgs, type ServiceContext } from '../../lib/context.ts';
 import { newId } from '../../lib/crypto.ts';
 import { badRequest, conflict, isForeignKeyViolation, isUniqueViolation, notFound } from '../../lib/errors.ts';
@@ -13,7 +13,7 @@ export function listCategories(db: DB, active?: boolean) {
   return db
     .select()
     .from(categories)
-    .where(active === undefined ? undefined : eq(categories.active, active))
+    .where(and(isNull(categories.deletedAt), active === undefined ? undefined : eq(categories.active, active)))
     .orderBy(asc(categories.name));
 }
 
@@ -38,7 +38,7 @@ export async function updateCategory(
 ) {
   let rows;
   try {
-    rows = await db.update(categories).set(input).where(eq(categories.id, id)).returning();
+    rows = await db.update(categories).set(input).where(and(eq(categories.id, id), isNull(categories.deletedAt))).returning();
   } catch (err) {
     if (isUniqueViolation(err)) throw conflict('CATEGORY_EXISTS', 'Kategori sa a egziste deja');
     throw err;
@@ -46,6 +46,21 @@ export async function updateCategory(
   if (!rows[0]) throw notFound('Kategori a', 'CATEGORY_NOT_FOUND');
   await audit(db, ctx, { action: 'category.update', entity: 'category', entityId: id, detail: input });
   return rows[0];
+}
+
+/** Its products are kept, without a category. */
+export async function deleteCategory(db: DB, id: string, ctx: ServiceContext) {
+  await db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(categories)
+      .set({ deletedAt: new Date(), active: false })
+      .where(and(eq(categories.id, id), isNull(categories.deletedAt)))
+      .returning({ name: categories.name });
+    if (!row) throw notFound('Kategori a', 'CATEGORY_NOT_FOUND');
+    const moved = await tx.update(products).set({ categoryId: null }).where(eq(products.categoryId, id)).returning({ id: products.id });
+    await audit(tx, ctx, { action: 'category.delete', entity: 'category', entityId: id, detail: { name: row.name, products: moved.length } });
+  });
+  return { id };
 }
 
 // ---------------------------------------------------------------- products
@@ -57,6 +72,8 @@ export interface ProductQuery {
   barcode?: string;
   categoryId?: string;
   active?: boolean;
+  /** Deleted products too (names on old purchases and inventories). */
+  deleted?: boolean;
   page: number;
   pageSize: number;
 }
@@ -71,6 +88,7 @@ async function withStock(db: DB, rows: ProductRow[]): Promise<ProductWithStock[]
 
 export async function listProducts(db: DB, query: ProductQuery): Promise<Page<ProductWithStock>> {
   const filters: SQL[] = [];
+  if (!query.deleted) filters.push(isNull(products.deletedAt));
   if (query.q) {
     const q = query.q.trim();
     filters.push(or(ilike(products.name, `%${escapeLike(q)}%`), eq(products.sku, q), eq(products.barcode, q))!);
@@ -89,7 +107,7 @@ export async function listProducts(db: DB, query: ProductQuery): Promise<Page<Pr
 }
 
 export async function getProduct(db: DB, id: string): Promise<ProductWithStock> {
-  const [row] = await db.select().from(products).where(eq(products.id, id));
+  const [row] = await db.select().from(products).where(and(eq(products.id, id), isNull(products.deletedAt)));
   if (!row) throw notFound('Pwodwi a', 'PRODUCT_NOT_FOUND');
   const [withLevel] = await withStock(db, [row]);
   return withLevel!;
@@ -133,7 +151,7 @@ export async function createProduct(db: DB, input: ProductCreateInput, ctx: Serv
 }
 
 export async function updateProduct(db: DB, id: string, input: ProductUpdateInput, ctx: ServiceContext) {
-  const [current] = await db.select().from(products).where(eq(products.id, id));
+  const [current] = await db.select().from(products).where(and(eq(products.id, id), isNull(products.deletedAt)));
   if (!current) throw notFound('Pwodwi a', 'PRODUCT_NOT_FOUND');
 
   const priceChanged =
@@ -172,11 +190,28 @@ export async function updateProduct(db: DB, id: string, input: ProductUpdateInpu
   return getProduct(db, id);
 }
 
-export async function deactivateProduct(db: DB, id: string, ctx: ServiceContext) {
-  const rows = await db.update(products).set({ active: false }).where(eq(products.id, id)).returning({ id: products.id });
-  if (!rows[0]) throw notFound('Pwodwi a', 'PRODUCT_NOT_FOUND');
-  await audit(db, ctx, { action: 'product.deactivate', entity: 'product', entityId: id });
-  return getProduct(db, id);
+/** Gone from the lists and the registers; past sales keep it. Its codes can be used again. */
+export async function deleteProduct(db: DB, id: string, ctx: ServiceContext) {
+  await db.transaction(async (tx) => {
+    const [row] = await tx.select().from(products).where(and(eq(products.id, id), isNull(products.deletedAt))).for('update');
+    if (!row) throw notFound('Pwodwi a', 'PRODUCT_NOT_FOUND');
+    const [draft] = await tx
+      .select({ id: purchases.id })
+      .from(purchaseItems)
+      .innerJoin(purchases, eq(purchases.id, purchaseItems.purchaseId))
+      .where(and(eq(purchaseItems.productId, id), eq(purchases.status, 'draft')))
+      .limit(1);
+    if (draft) throw conflict('PRODUCT_IN_DRAFT', 'Pwodwi sa a nan yon bon d’achte ki poko resevwa. Retire l nan bon an anvan.');
+    const stock = (await getStockLevels(tx, [id])).get(id) ?? 0;
+    await tx.update(products).set({ deletedAt: new Date(), active: false, quickKey: false }).where(eq(products.id, id));
+    await audit(tx, ctx, {
+      action: 'product.delete',
+      entity: 'product',
+      entityId: id,
+      detail: { name: row.name, barcode: row.barcode, sku: row.sku, stock },
+    });
+  });
+  return { id };
 }
 
 export function escapeLike(value: string): string {

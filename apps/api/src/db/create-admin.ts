@@ -1,4 +1,4 @@
-import { count, eq } from 'drizzle-orm';
+import { and, count, eq, isNull } from 'drizzle-orm';
 import { fileURLToPath } from 'node:url';
 import { hashSecret, newId } from '../lib/crypto.ts';
 import type { DB } from './client.ts';
@@ -7,7 +7,7 @@ import { users } from './schema.ts';
 export async function createAdmin(db: DB, input: { name: string; email: string; password: string }) {
   if (input.password.length < 8) throw new Error('Modpas la dwe gen omwen 8 karaktè');
   const email = input.email.trim().toLowerCase();
-  const [existing] = await db.select({ id: users.id }).from(users).where(eq(users.email, email));
+  const [existing] = await db.select({ id: users.id }).from(users).where(and(eq(users.email, email), isNull(users.deletedAt)));
   if (existing) throw new Error(`Gen yon itilizatè ak email ${email} deja`);
   const id = newId();
   await db.insert(users).values({ id, name: input.name, email, passwordHash: await hashSecret(input.password), role: 'admin' });

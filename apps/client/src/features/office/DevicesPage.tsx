@@ -2,10 +2,10 @@ import { DEVICE_PREFIX_RE } from '@mdmarket/shared';
 import { useState } from 'react';
 import { useT } from '../../i18n/index.ts';
 import { formatDateTime } from '../../lib/format.ts';
-import { createDevice, type Device, type DeviceWithSecret, listDevices, rotateDeviceSecret, updateDevice } from '../../office/api.ts';
+import { createDevice, deleteDevice, type Device, type DeviceWithSecret, listDevices, rotateDeviceSecret, updateDevice } from '../../office/api.ts';
 import { useMutation, useRemote } from '../../office/hooks.ts';
 import { changedFields } from '../../office/logic.ts';
-import { Badge, Checkbox, DataTable, ErrorBox, PageHeader, td, Toolbar } from '../../office/ui.tsx';
+import { Badge, Checkbox, DataTable, DeleteDialog, ErrorBox, PageHeader, RowActions, td, Toolbar } from '../../office/ui.tsx';
 import { storeLabel } from '../../lib/vault.ts';
 import { finePointer } from '../../lib/pointer.ts';
 import { useApp } from '../../state/app.ts';
@@ -20,6 +20,7 @@ export function DevicesPage() {
   const vault = useApp((s) => s.vault);
   const devices = useRemote(listDevices, []);
   const [editing, setEditing] = useState<Device | 'new' | null>(null);
+  const [deleting, setDeleting] = useState<Device | null>(null);
   const [secret, setSecret] = useState<DeviceWithSecret | null>(null);
   const rows = devices.data ?? [];
 
@@ -49,7 +50,7 @@ export function DevicesPage() {
       <DataTable
         loading={devices.loading}
         empty={rows.length === 0}
-        columns={[t('office.device.name'), t('office.device.prefix'), t('office.device.lastSeen'), t('office.status')]}
+        columns={[t('office.device.name'), t('office.device.prefix'), t('office.device.lastSeen'), t('office.status'), { label: t('office.actions'), right: true }]}
       >
         {rows.map((d) => (
           <tr key={d.id} className={cx('cursor-pointer hover:bg-brand-50/50', !d.active && 'opacity-50')} onClick={() => setEditing(d)}>
@@ -64,6 +65,7 @@ export function DevicesPage() {
             <td className={cx(td, 'font-mono')}>{d.prefix}</td>
             <td className={cx(td, 'text-sm')}>{d.lastSeenAt ? formatDateTime(d.lastSeenAt, timezone) : t('office.device.never')}</td>
             <td className={td}>{d.active ? <Badge tone="green">{t('office.active')}</Badge> : <Badge>{t('office.inactive')}</Badge>}</td>
+            <RowActions name={d.name} onEdit={() => setEditing(d)} onDelete={d.id === thisDeviceId ? undefined : () => setDeleting(d)} />
           </tr>
         ))}
       </DataTable>
@@ -78,6 +80,21 @@ export function DevicesPage() {
             devices.reload();
           }}
         />
+      )}
+      {deleting && (
+        <DeleteDialog
+          name={`${deleting.name} (${deleting.prefix})`}
+          onDelete={(s) => deleteDevice(s, deleting.id)}
+          onClose={() => setDeleting(null)}
+          onDeleted={() => {
+            setDeleting(null);
+            devices.reload();
+          }}
+        >
+          <Alert tone="warn">{t('office.delete.deviceUnsynced')}</Alert>
+          <p>{t('office.delete.device')}</p>
+          {deleting.active && <p className="text-sm text-slate-500">{t('office.delete.orDeactivate')}</p>}
+        </DeleteDialog>
       )}
       {secret && <SecretDialog value={secret} onClose={() => setSecret(null)} />}
     </>

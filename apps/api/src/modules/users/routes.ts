@@ -1,7 +1,7 @@
 import { userCreateSchema, userUpdateSchema, uuidSchema } from '@mdmarket/shared';
 import { z } from 'zod';
 import { type App, created, ctx, userAuth, zod } from '../../lib/http.ts';
-import { createUser, getUser, listUsers, updateUser } from './service.ts';
+import { createUser, deleteUser, getUser, listUsers, updateUser } from './service.ts';
 
 const idParams = z.object({ id: uuidSchema });
 
@@ -19,5 +19,8 @@ export async function userRoutes(app: App) {
   );
   r.patch('/users/:id', { schema: { tags, params: idParams, body: userUpdateSchema }, preHandler: admin }, async (req) =>
     updateUser(app.deps.db, req.params.id, req.body, ctx(req)),
+  );
+  r.delete('/users/:id', { schema: { tags, params: idParams }, preHandler: admin }, async (req) =>
+    deleteUser(app.deps.db, req.params.id, ctx(req)),
   );
 }

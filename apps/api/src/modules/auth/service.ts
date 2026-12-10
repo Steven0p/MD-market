@@ -45,7 +45,7 @@ async function issueTokens(deps: Deps, user: PublicUser, familyId = newId()): Pr
 export async function login(deps: Deps, input: { email: string; password: string }, ip: string | null) {
   const { db, config } = deps;
   const email = input.email.trim().toLowerCase();
-  const [user] = await db.select().from(users).where(eq(users.email, email));
+  const [user] = await db.select().from(users).where(and(eq(users.email, email), isNull(users.deletedAt)));
 
   if (!user) {
     dummyHash ??= hashSecret('dummy-password-for-timing');

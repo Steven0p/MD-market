@@ -42,7 +42,16 @@ export async function getBalances(db: DB, customerIds: readonly string[]): Promi
  * registers pull the new balance (credit sale, void, refund, payment).
  */
 export async function touchCustomerBalance(db: DB, customerId: string): Promise<void> {
-  await db.update(customers).set({ updatedAt: sql`now()` }).where(eq(customers.id, customerId));
+  const [row] = await db
+    .update(customers)
+    .set({ updatedAt: sql`now()` })
+    .where(eq(customers.id, customerId))
+    .returning({ deletedAt: customers.deletedAt });
+  // A register that was offline may have sold on credit to a customer deleted meanwhile: a debt
+  // nobody sees would never be paid, so it brings the customer back.
+  if (row?.deletedAt && (await getBalances(db, [customerId])).get(customerId) !== 0) {
+    await db.update(customers).set({ deletedAt: null, active: true }).where(eq(customers.id, customerId));
+  }
 }
 
 export interface CustomerQuery {
@@ -68,14 +77,14 @@ const balanceExpr = sql<number>`(
 )`;
 
 export async function listCustomers(db: DB, query: CustomerQuery) {
-  const filters: SQL[] = [];
+  const filters: SQL[] = [isNull(customers.deletedAt)];
   if (query.q) {
     const like = `%${escapeLike(query.q)}%`;
     filters.push(or(ilike(customers.name, like), ilike(customers.phone, like))!);
   }
   if (query.active !== undefined) filters.push(eq(customers.active, query.active));
   if (query.owing) filters.push(sql`${balanceExpr} > 0`);
-  const where = filters.length ? and(...filters) : undefined;
+  const where = and(...filters);
   const { limit, offset } = pageArgs(query.page, query.pageSize);
   const order = query.owing ? [desc(balanceExpr), asc(customers.name)] : [asc(customers.name), asc(customers.id)];
   const [rows, totalRows, owedRows] = await Promise.all([
@@ -98,7 +107,7 @@ export async function listCustomers(db: DB, query: CustomerQuery) {
 }
 
 export async function getCustomer(db: DB, id: string) {
-  const [row] = await db.select().from(customers).where(eq(customers.id, id));
+  const [row] = await db.select().from(customers).where(and(eq(customers.id, id), isNull(customers.deletedAt)));
   if (!row) throw notFound('Kliyan an', 'CUSTOMER_NOT_FOUND');
   const [balances, recentSales, recentPayments] = await Promise.all([
     getBalances(db, [id]),
@@ -143,11 +152,26 @@ export async function updateCustomer(
   if (patch.creditLimit !== undefined) assertCan(ctx.actor, 'customer.credit', 'Se manadjè sèlman ki ka chanje limit kredi');
   const clean = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
   if (Object.keys(clean).length > 0) {
-    const rows = await db.update(customers).set(clean).where(eq(customers.id, id)).returning({ id: customers.id });
+    const rows = await db.update(customers).set(clean).where(and(eq(customers.id, id), isNull(customers.deletedAt))).returning({ id: customers.id });
     if (!rows[0]) throw notFound('Kliyan an', 'CUSTOMER_NOT_FOUND');
   }
   await audit(db, ctx, { action: 'customer.update', entity: 'customer', entityId: id, detail: { changed: Object.keys(clean) } });
   return getCustomer(db, id);
+}
+
+/** Only a customer who owes nothing (and is owed nothing): the balance would be lost from sight. */
+export async function deleteCustomer(db: DB, id: string, ctx: ServiceContext) {
+  await db.transaction(async (tx) => {
+    const [row] = await tx.select().from(customers).where(and(eq(customers.id, id), isNull(customers.deletedAt))).for('update');
+    if (!row) throw notFound('Kliyan an', 'CUSTOMER_NOT_FOUND');
+    const balance = (await getBalances(tx, [id])).get(id) ?? 0;
+    if (balance !== 0) {
+      throw conflict('CUSTOMER_HAS_BALANCE', 'Balans kliyan sa a pa zewo. Regle kredi li sou kès la anvan ou efase l.', { balance });
+    }
+    await tx.update(customers).set({ deletedAt: new Date(), active: false }).where(eq(customers.id, id));
+    await audit(tx, ctx, { action: 'customer.delete', entity: 'customer', entityId: id, detail: { name: row.name } });
+  });
+  return { id };
 }
 
 export async function findOpenSession(db: DB, deviceId: string) {

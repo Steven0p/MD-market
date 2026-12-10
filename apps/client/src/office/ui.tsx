@@ -1,10 +1,10 @@
 import { type ReactNode, type SelectHTMLAttributes, useLayoutEffect, useRef } from 'react';
 import { useT } from '../i18n/index.ts';
-import { SessionExpiredError } from '../lib/user-session.ts';
+import { SessionExpiredError, type UserSession } from '../lib/user-session.ts';
 import { useApp } from '../state/app.ts';
-import { Alert, Button, cx, fieldClass } from '../ui/kit.tsx';
-import type { DateRange } from './api.ts';
-import { errorText } from './hooks.ts';
+import { Alert, Button, cx, fieldClass, Modal } from '../ui/kit.tsx';
+import type { DateRange, Deleted } from './api.ts';
+import { errorText, useMutation } from './hooks.ts';
 import { presetRange, type RangePreset } from './logic.ts';
 import { Icon } from '../ui/Icon.tsx';
 
@@ -149,6 +149,89 @@ export function DataTable({
 
 export const td = 'px-3 py-2.5 align-middle';
 export const tdNum = 'px-3 py-2.5 text-right font-mono whitespace-nowrap';
+
+/**
+ * The last cell of a row (under a column named office.actions): the buttons that view, edit or delete it.
+ * Words only where there is room for them; on phones they are full-width buttons under the card.
+ */
+export function RowActions({ name, onView, onEdit, onDelete }: { name: string; onView?: () => void; onEdit?: () => void; onDelete?: () => void }) {
+  const t = useT();
+  const actions = [
+    { key: 'view', label: t('office.view'), icon: 'eye', run: onView, danger: false },
+    { key: 'edit', label: t('office.edit'), icon: 'pen', run: onEdit, danger: false },
+    { key: 'delete', label: t('office.delete'), icon: 'trash', run: onDelete, danger: true },
+  ] as const;
+  return (
+    // The row itself opens the record: a tap that just misses a button must not.
+    <td data-actions="" className="whitespace-nowrap px-3 py-1.5 align-middle" onClick={(e) => e.stopPropagation()}>
+      <div className="flex justify-end gap-1.5 max-sm:w-full max-sm:gap-2">
+        {actions.map(
+          (a) =>
+            a.run && (
+              <Button
+                key={a.key}
+                size="sm"
+                variant={a.danger ? 'danger-outline' : 'secondary'}
+                className="max-sm:flex-1 sm:max-xl:px-2.5"
+                title={a.label}
+                aria-label={`${a.label}: ${name}`}
+                data-action={a.key}
+                onClick={a.run}
+              >
+                <Icon name={a.icon} /> <span className="sm:max-xl:hidden">{a.label}</span>
+              </Button>
+            ),
+        )}
+      </div>
+    </td>
+  );
+}
+
+/** Asks before deleting; a refusal from the server (balance owed, open register…) shows here. */
+export function DeleteDialog({
+  name,
+  children,
+  onDelete,
+  onDeleted,
+  onClose,
+  affectsRegister = true,
+}: {
+  name: string;
+  /** What deleting changes, and what it does not. */
+  children: ReactNode;
+  onDelete: (s: UserSession) => Promise<Deleted>;
+  onDeleted: () => void;
+  onClose: () => void;
+  affectsRegister?: boolean;
+}) {
+  const t = useT();
+  const { run, busy, error } = useMutation();
+  return (
+    <Modal
+      title={t('office.delete.title', { name })}
+      onClose={onClose}
+      footer={
+        <>
+          <Button onClick={onClose}>{t('common.cancel')}</Button>
+          <Button
+            variant="danger"
+            disabled={busy}
+            data-testid="delete-confirm"
+            onClick={() => void run(onDelete, { affectsRegister }).then((done) => done && onDeleted())}
+          >
+            <Icon name="trash" /> {t('office.delete')}
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-3">
+        {children}
+        <p className="font-semibold text-rose-700">{t('office.delete.final')}</p>
+        {error && <Alert>{error}</Alert>}
+      </div>
+    </Modal>
+  );
+}
 
 export function Pager({ page, pageSize, total, onPage }: { page: number; pageSize: number; total: number; onPage: (p: number) => void }) {
   const t = useT();

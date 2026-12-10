@@ -15,6 +15,8 @@ import {
   cancelPurchase,
   createPurchase,
   createSupplier,
+  deletePurchase,
+  deleteSupplier,
   getPurchase,
   listPurchases,
   listSuppliers,
@@ -45,6 +47,9 @@ export async function purchaseRoutes(app: App) {
       { schema: { tags, params: idParams, body: supplierUpdateSchema }, preHandler: auth },
       async (req) => updateSupplier(db, req.params.id, req.body, ctx(req)),
     );
+    r.delete('/suppliers/:id', { schema: { tags, params: idParams }, preHandler: auth }, async (req) =>
+      deleteSupplier(db, req.params.id, ctx(req)),
+    );
   }
 
   {
@@ -69,6 +74,9 @@ export async function purchaseRoutes(app: App) {
       '/purchases/:id',
       { schema: { tags, params: idParams, body: purchaseUpdateSchema }, preHandler: auth },
       async (req) => updatePurchase(db, req.params.id, req.body, ctx(req)),
+    );
+    r.delete('/purchases/:id', { schema: { tags, params: idParams }, preHandler: auth }, async (req) =>
+      deletePurchase(db, req.params.id, ctx(req)),
     );
     r.post(
       '/purchases/:id/receive',

@@ -151,9 +151,37 @@ html {
   .card-table td[data-label='']:not([data-title]) {
     justify-content: flex-end;
   }
+  .card-table td[data-actions][data-label]:not([data-title])::before {
+    content: none;
+  }
+  .card-table td[data-actions] {
+    padding-top: 0.625rem;
+  }
   .card-table td:empty,
   .card-table td.card-skip {
     display: none;
+  }
+}
+
+/* Wider screens: tighter columns under 1280 px (a 1024-px till), and the row buttons (office/ui.tsx
+   RowActions) stay in sight when the table is still too wide and scrolls sideways. */
+@media (min-width: 40rem) {
+  .card-table td[data-actions],
+  .card-table:has(td[data-actions]) th:last-child {
+    position: sticky;
+    right: 0;
+  }
+  .card-table td[data-actions] {
+    background: #fff;
+  }
+  .card-table:has(td[data-actions]) th:last-child {
+    background: #f8fafc;
+  }
+}
+@media (min-width: 40rem) and (max-width: 79.99rem) {
+  .card-table th,
+  .card-table td {
+    padding-inline: 0.5rem;
   }
 }
 

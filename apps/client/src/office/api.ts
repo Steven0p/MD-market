@@ -10,6 +10,10 @@ export interface Page<T> {
   pageSize: number;
 }
 type Query = Record<string, string | number | boolean | undefined>;
+/** Answer of every DELETE: the row is gone from the lists; sales, reports and the journal keep it. */
+export interface Deleted {
+  id: string;
+}
 
 // ---------------------------------------------------------------- catalogue
 export interface Category {
@@ -50,15 +54,17 @@ export const listCategories = (s: UserSession) => s.request<Category[]>('GET', '
 export const createCategory = (s: UserSession, name: string) => s.request<Category>('POST', '/categories', { body: { name } });
 export const updateCategory = (s: UserSession, id: string, patch: Partial<Pick<Category, 'name' | 'active'>>) =>
   s.request<Category>('PATCH', `/categories/${id}`, { body: patch });
+export const deleteCategory = (s: UserSession, id: string) => s.request<Deleted>('DELETE', `/categories/${id}`);
 
 export const listProducts = (
   s: UserSession,
-  query: { q?: string; categoryId?: string; active?: boolean; page?: number; pageSize?: number },
+  query: { q?: string; categoryId?: string; active?: boolean; /** Also the deleted ones. */ deleted?: boolean; page?: number; pageSize?: number },
 ) => s.request<Page<Product>>('GET', '/products', { query: query as Query });
 export const createProduct = (s: UserSession, input: ProductInput & { id?: string }) =>
   s.request<Product>('POST', '/products', { body: input });
 export const updateProduct = (s: UserSession, id: string, patch: Partial<ProductInput>) =>
   s.request<Product>('PATCH', `/products/${id}`, { body: patch });
+export const deleteProduct = (s: UserSession, id: string) => s.request<Deleted>('DELETE', `/products/${id}`);
 
 /** Spreadsheet import (SPEC §6.11): dryRun for the preview, then the same rows for real. */
 export interface ImportRowResult {
@@ -213,6 +219,7 @@ export const createSupplier = (s: UserSession, input: Omit<SupplierInput, 'activ
   s.request<Supplier>('POST', '/suppliers', { body: input });
 export const updateSupplier = (s: UserSession, id: string, patch: Partial<SupplierInput>) =>
   s.request<Supplier>('PATCH', `/suppliers/${id}`, { body: patch });
+export const deleteSupplier = (s: UserSession, id: string) => s.request<Deleted>('DELETE', `/suppliers/${id}`);
 
 export const listPurchases = (s: UserSession, query: { status?: PurchaseStatus; supplierId?: string; page?: number }) =>
   s.request<Page<PurchaseSummary>>('GET', '/purchases', { query: { ...query, pageSize: 50 } });
@@ -227,6 +234,8 @@ export const receivePurchase = (
   items: { purchaseItemId: string; receivedQty: number; expiryDate: string | null }[],
 ) => s.request<Purchase>('POST', `/purchases/${id}/receive`, { body: { items } });
 export const cancelPurchase = (s: UserSession, id: string) => s.request<Purchase>('POST', `/purchases/${id}/cancel`);
+/** Draft or cancelled orders only: a received one moved the stock. */
+export const deletePurchase = (s: UserSession, id: string) => s.request<Deleted>('DELETE', `/purchases/${id}`);
 
 // ---------------------------------------------------------------- reports
 export interface DateRange {
@@ -370,6 +379,7 @@ export interface UserPatch {
 export const listUsers = (s: UserSession) => s.request<User[]>('GET', '/users');
 export const createUser = (s: UserSession, input: UserCreateInput) => s.request<User>('POST', '/users', { body: input });
 export const updateUser = (s: UserSession, id: string, patch: UserPatch) => s.request<User>('PATCH', `/users/${id}`, { body: patch });
+export const deleteUser = (s: UserSession, id: string) => s.request<Deleted>('DELETE', `/users/${id}`);
 
 export const getSettings = (s: UserSession) => s.request<Settings>('GET', '/settings');
 export const updateSettings = (s: UserSession, patch: Partial<Settings>) => s.request<Settings>('PATCH', '/settings', { body: patch });
@@ -405,6 +415,7 @@ export const getCustomer = (s: UserSession, id: string) => s.request<CustomerDet
 export const createCustomer = (s: UserSession, input: CustomerInput) => s.request<CustomerDetail>('POST', '/customers', { body: input });
 export const updateCustomer = (s: UserSession, id: string, patch: Partial<CustomerInput>) =>
   s.request<CustomerDetail>('PATCH', `/customers/${id}`, { body: patch });
+export const deleteCustomer = (s: UserSession, id: string) => s.request<Deleted>('DELETE', `/customers/${id}`);
 
 // ---------------------------------------------------------------- audit log (SPEC §10)
 export interface AuditEntry {
@@ -449,6 +460,7 @@ export const createDevice = (s: UserSession, input: { name: string; prefix: stri
   s.request<DeviceWithSecret>('POST', '/devices', { body: input });
 export const updateDevice = (s: UserSession, id: string, patch: { name?: string; prefix?: string; active?: boolean }) =>
   s.request<Device>('PATCH', `/devices/${id}`, { body: patch });
+export const deleteDevice = (s: UserSession, id: string) => s.request<Deleted>('DELETE', `/devices/${id}`);
 export const rotateDeviceSecret = (s: UserSession, id: string) => s.request<DeviceWithSecret>('POST', `/devices/${id}/rotate-secret`);
 
 // ---------------------------------------------------------------- backups (owner, admin)

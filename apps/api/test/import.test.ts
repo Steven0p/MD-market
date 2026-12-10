@@ -74,7 +74,7 @@ describe('product import', () => {
     const barcode = (await env.call('GET', `/products/${byBarcode.id}`, { token: env.tokens.manager })).body.barcode;
     const bySku = await env.call('POST', '/products', { token: env.tokens.manager, body: { name: `Sèl ${tag}`, sku: `SL-${tag}`, salePrice: 5_000 } });
     const byName = await createProduct(env, { name: `Bannann ${tag}`, salePrice: 2_500, costPrice: 1_500, taxRate: 0 });
-    await env.call('DELETE', `/products/${byName.id}`, { token: env.tokens.manager });
+    await env.call('PATCH', `/products/${byName.id}`, { token: env.tokens.manager, body: { active: false } });
 
     const res = await importRows([
       { name: `Sik ${tag}`, barcode, salePrice: 11_000, stock: 50 },

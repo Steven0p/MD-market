@@ -6,6 +6,8 @@ import {
   type Category,
   createCategory,
   createProduct,
+  deleteCategory,
+  deleteProduct,
   listCategories,
   listProducts,
   type Product,
@@ -15,7 +17,7 @@ import {
 } from '../../office/api.ts';
 import { useDebounced, useMutation, useRemote } from '../../office/hooks.ts';
 import { changedFields, emptyToNull, marginPct } from '../../office/logic.ts';
-import { Badge, Checkbox, DataTable, ErrorBox, IntInput, PageHeader, Pager, SearchBox, Select, td, tdNum, Toolbar } from '../../office/ui.tsx';
+import { Badge, Checkbox, DataTable, DeleteDialog, ErrorBox, IntInput, PageHeader, Pager, RowActions, SearchBox, Select, td, tdNum, Toolbar } from '../../office/ui.tsx';
 import { finePointer } from '../../lib/pointer.ts';
 import { useApp } from '../../state/app.ts';
 import { Alert, Button, cx, Field, Modal, MoneyInput, TextInput } from '../../ui/kit.tsx';
@@ -39,6 +41,7 @@ export function ProductsPage() {
   const [status, setStatus] = useState<'active' | 'inactive' | 'all'>('active');
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<Product | 'new' | null>(null);
+  const [deleting, setDeleting] = useState<Product | null>(null);
   const [managingCategories, setManagingCategories] = useState(false);
   const [importing, setImporting] = useState(false);
 
@@ -57,6 +60,10 @@ export function ProductsPage() {
   );
   const categoryName = useMemo(() => new Map((categories.data ?? []).map((c) => [c.id, c.name])), [categories.data]);
   const items = products.data?.items ?? [];
+  // The category being looked at may just have been deleted.
+  useEffect(() => {
+    if (categoryId && categories.data && !categories.data.some((c) => c.id === categoryId)) setCategoryId('');
+  }, [categories.data, categoryId]);
 
   return (
     <>
@@ -103,13 +110,13 @@ export function ProductsPage() {
           { label: t('office.product.margin'), right: true },
           { label: t('office.product.tax'), right: true },
           { label: t('office.product.stock'), right: true },
-          '',
+          { label: t('office.actions'), right: true },
         ]}
       >
         {items.map((p) => (
           <tr key={p.id} className={cx('cursor-pointer hover:bg-brand-50/50', !p.active && 'opacity-50')} onClick={() => setEditing(p)}>
             <td className={cx(td, 'font-semibold')}>
-              {p.name} {p.quickKey && <Icon name="star" className="text-amber-500" title={t('office.product.quickKey')} />}
+              {p.name} {p.quickKey && <Icon name="star" className="text-amber-500" title={t('office.product.quickKey')} />} {!p.active && <Badge>{t('office.inactive')}</Badge>}
             </td>
             <td className={cx(td, 'font-mono text-xs text-slate-500')}>
               {p.barcode}
@@ -123,7 +130,7 @@ export function ProductsPage() {
             </td>
             <td className={tdNum}>{pct(p.taxRate)}</td>
             <td className={cx(tdNum, p.stock <= 0 ? 'font-bold text-rose-700' : p.stock <= p.minStock && 'font-semibold text-amber-700')}>{p.stock}</td>
-            <td className={td}>{!p.active && <Badge>{t('office.inactive')}</Badge>}</td>
+            <RowActions name={p.name} onEdit={() => setEditing(p)} onDelete={() => setDeleting(p)} />
           </tr>
         ))}
       </DataTable>
@@ -139,6 +146,22 @@ export function ProductsPage() {
             products.reload();
           }}
         />
+      )}
+      {deleting && (
+        <DeleteDialog
+          name={deleting.name}
+          onDelete={(s) => deleteProduct(s, deleting.id)}
+          onClose={() => setDeleting(null)}
+          onDeleted={() => {
+            setDeleting(null);
+            if (items.length === 1 && page > 1) setPage(page - 1);
+            else products.reload();
+          }}
+        >
+          {deleting.stock > 0 && <Alert tone="warn">{t('office.delete.productStock', { n: deleting.stock })}</Alert>}
+          <p>{t('office.delete.product')}</p>
+          {deleting.active && <p className="text-sm text-slate-500">{t('office.delete.orDeactivate')}</p>}
+        </DeleteDialog>
       )}
       {importing && (
         <ProductImportDialog
@@ -338,6 +361,7 @@ function CategoriesDialog({ categories, onChanged, onClose }: { categories: Cate
   const { run, busy, error } = useMutation();
   const [name, setName] = useState('');
   const [names, setNames] = useState<Record<string, string>>({});
+  const [deleting, setDeleting] = useState<Category | null>(null);
 
   const add = async () => {
     if (!name.trim()) return;
@@ -389,10 +413,26 @@ function CategoriesDialog({ categories, onChanged, onClose }: { categories: Cate
                 </Button>
               )}
               <Checkbox checked={c.active} onChange={(v) => void patch(c, { active: v })} label={t('office.active')} />
+              <Button size="sm" variant="danger-outline" title={t('office.delete')} aria-label={`${t('office.delete')}: ${c.name}`} data-action="delete" onClick={() => setDeleting(c)}>
+                <Icon name="trash" />
+              </Button>
             </li>
           );
         })}
       </ul>
+      {deleting && (
+        <DeleteDialog
+          name={deleting.name}
+          onDelete={(s) => deleteCategory(s, deleting.id)}
+          onClose={() => setDeleting(null)}
+          onDeleted={() => {
+            setDeleting(null);
+            onChanged();
+          }}
+        >
+          <p>{t('office.delete.category')}</p>
+        </DeleteDialog>
+      )}
     </Modal>
   );
 }

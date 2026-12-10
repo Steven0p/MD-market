@@ -23,6 +23,11 @@ const ts = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' 
 const version = () => bigint('version', { mode: 'number' }).notNull().default(0);
 const createdAt = () => ts('created_at').notNull().defaultNow();
 const updatedAt = () => ts('updated_at').notNull().defaultNow();
+/**
+ * Set when someone deletes the row (always with active = false). The row stays: past sales, the
+ * journal and registers that were offline still refer to it. Unique values become free again.
+ */
+const deletedAt = () => ts('deleted_at');
 
 // Enums ---------------------------------------------------------------------
 export const roleEnum = pgEnum('role', ['cashier', 'manager', 'owner', 'admin']);
@@ -34,20 +39,25 @@ export const currencyEnum = pgEnum('currency', ['HTG', 'USD']);
 export const purchaseStatusEnum = pgEnum('purchase_status', ['draft', 'received', 'cancelled']);
 
 // Users, auth, devices --------------------------------------------------------
-export const users = pgTable('users', {
-  id: uuid('id').primaryKey(),
-  name: text('name').notNull(),
-  email: text('email').notNull().unique(),
-  passwordHash: text('password_hash').notNull(),
-  pinHash: text('pin_hash'),
-  role: roleEnum('role').notNull(),
-  active: boolean('active').notNull().default(true),
-  failedLogins: integer('failed_logins').notNull().default(0),
-  lockedUntil: ts('locked_until'),
-  createdAt: createdAt(),
-  updatedAt: updatedAt(),
-  version: version(),
-});
+export const users = pgTable(
+  'users',
+  {
+    id: uuid('id').primaryKey(),
+    name: text('name').notNull(),
+    email: text('email').notNull(),
+    passwordHash: text('password_hash').notNull(),
+    pinHash: text('pin_hash'),
+    role: roleEnum('role').notNull(),
+    active: boolean('active').notNull().default(true),
+    failedLogins: integer('failed_logins').notNull().default(0),
+    lockedUntil: ts('locked_until'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    deletedAt: deletedAt(),
+    version: version(),
+  },
+  (t) => [uniqueIndex('users_email_unique').on(t.email).where(sql`${t.deletedAt} is null`)],
+);
 
 export const refreshTokens = pgTable(
   'refresh_tokens',
@@ -66,34 +76,44 @@ export const refreshTokens = pgTable(
   (t) => [index('refresh_tokens_family_idx').on(t.familyId)],
 );
 
-export const devices = pgTable('devices', {
-  id: uuid('id').primaryKey(),
-  name: text('name').notNull(),
-  prefix: text('prefix').notNull().unique(),
-  secretHash: text('secret_hash').notNull(),
-  active: boolean('active').notNull().default(true),
-  lastSeenAt: ts('last_seen_at'),
-  createdAt: createdAt(),
-  updatedAt: updatedAt(),
-  version: version(),
-});
+export const devices = pgTable(
+  'devices',
+  {
+    id: uuid('id').primaryKey(),
+    name: text('name').notNull(),
+    prefix: text('prefix').notNull(),
+    secretHash: text('secret_hash').notNull(),
+    active: boolean('active').notNull().default(true),
+    lastSeenAt: ts('last_seen_at'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    deletedAt: deletedAt(),
+    version: version(),
+  },
+  (t) => [uniqueIndex('devices_prefix_unique').on(t.prefix).where(sql`${t.deletedAt} is null`)],
+);
 
 // Catalogue -----------------------------------------------------------------
-export const categories = pgTable('categories', {
-  id: uuid('id').primaryKey(),
-  name: text('name').notNull().unique(),
-  active: boolean('active').notNull().default(true),
-  createdAt: createdAt(),
-  updatedAt: updatedAt(),
-  version: version(),
-});
+export const categories = pgTable(
+  'categories',
+  {
+    id: uuid('id').primaryKey(),
+    name: text('name').notNull(),
+    active: boolean('active').notNull().default(true),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    deletedAt: deletedAt(),
+    version: version(),
+  },
+  (t) => [uniqueIndex('categories_name_unique').on(t.name).where(sql`${t.deletedAt} is null`)],
+);
 
 export const products = pgTable(
   'products',
   {
     id: uuid('id').primaryKey(),
-    sku: text('sku').unique(),
-    barcode: text('barcode').unique(),
+    sku: text('sku'),
+    barcode: text('barcode'),
     name: text('name').notNull(),
     categoryId: uuid('category_id').references(() => categories.id, { onDelete: 'restrict' }),
     costPrice: money('cost_price').notNull().default(0),
@@ -104,9 +124,12 @@ export const products = pgTable(
     active: boolean('active').notNull().default(true),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
+    deletedAt: deletedAt(),
     version: version(),
   },
   (t) => [
+    uniqueIndex('products_sku_unique').on(t.sku).where(sql`${t.deletedAt} is null`),
+    uniqueIndex('products_barcode_unique').on(t.barcode).where(sql`${t.deletedAt} is null`),
     index('products_name_idx').on(t.name),
     index('products_category_idx').on(t.categoryId),
     index('products_version_idx').on(t.version),
@@ -182,6 +205,7 @@ export const suppliers = pgTable('suppliers', {
   active: boolean('active').notNull().default(true),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
+  deletedAt: deletedAt(),
   version: version(),
 });
 
@@ -241,6 +265,7 @@ export const customers = pgTable(
     active: boolean('active').notNull().default(true),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
+    deletedAt: deletedAt(),
     version: version(),
   },
   (t) => [

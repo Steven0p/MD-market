@@ -15,6 +15,13 @@
       "when": 1796780442604,
       "tag": "0001_triggers",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796908541278,
+      "tag": "0002_soft_delete",
+      "breakpoints": true
     }
   ]
 }

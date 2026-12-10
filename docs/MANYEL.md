@@ -232,6 +232,29 @@ kòm avans. Lajan kach la konte nan tiwa a.
 Peze **Retounen nan kès** pou tounen vann, oswa **Dekonekte** lè ou fini. Tout chanjman (pwodwi, pri, stock,
 itilizatè...) rive sou kès yo nan kèk segonn.
 
+#### Ajoute, modifye, efase
+
+Bouton **Nouvo...** ki anlè a ajoute yon liy. Apre sa, chak liy nan lis yo gen bouton pa l, nan kolòn **Aksyon**
+(sou yon ekran mwayen, se sèlman yon kreyon ak yon poubèl):
+
+- **Modifye** louvri fich la. Peze liy lan fè menm bagay.
+- **Efase** mande konfimasyon anvan. Apre sa, **ou pa ka defèt li**.
+
+| Sa ou efase | Sa k ap pase | Sistèm nan refize si... |
+|---|---|---|
+| Pwodwi | Li disparèt nan lis la, nan stock la ak sou kès yo. Kòd ba li ka sèvi pou yon lòt pwodwi | li nan yon bon d'achte ki poko resevwa |
+| Kategori | Pwodwi ki ladan yo rete, san kategori | |
+| Founisè | Li disparèt nan lis la | li gen yon bon d'achte ki poko resevwa |
+| Bon d'achte | Li disparèt nèt; stock la pa chanje | machandiz la resevwa deja |
+| Kliyan | Li disparèt nan lis la ak sou kès yo | balans li pa zewo |
+| Itilizatè (administratè sèlman) | Moun nan pa ka konekte ankò. Email li ka sèvi ankò | se pwòp kont ou, oswa moun nan gen yon kès louvri |
+| Aparèy (administratè sèlman) | Kès la sispann sinkwonize touswit. Prefiks li ka sèvi ankò | se kès w ap itilize a, oswa kès la louvri toujou |
+
+Ansyen vant, ansyen rapò ak journal la pa janm chanje, e chak bagay ou efase note nan journal la. Yon vant pa ka
+efase: si li pa bon, anile l ([1.8](#18-dènye-vant-re-enprime-oswa-anile)).
+
+Si ou ka bezwen l ankò (yon pwodwi sezon, yon moun an konje), pa efase l: peze **Modifye** epi retire **Aktif**.
+
 ### 2.2 Pwodwi ak pri
 
 Lis la montre chak pwodwi ak kòd li, kategori, pri vant, pri achte, **Maj** (vèt: bon; jòn: piti; wouj: pèt),
@@ -254,12 +277,12 @@ TCA ak stock. Chèche pa non, kòd ba oswa SKU, oswa filtre pa kategori ak estat
 
 Peze **Sove**.
 
-**Chanje yon pri:** peze pwodwi a nan lis la, chanje **Pri vant**, **Sove**. Ekran an montre ansyen pri a ak
+**Chanje yon pri:** peze **Modifye** sou liy pwodwi a, chanje **Pri vant**, **Sove**. Ekran an montre ansyen pri a ak
 nouvo a anvan; chanjman an ekri nan journal la.
 
-**Sispann vann yon pwodwi:** retire **Aktif (ka vann)**. Pa gen efase: istorik vant yo dwe rete.
+**Sispann vann yon pwodwi:** pou yon ti tan, **Modifye** epi retire **Aktif (ka vann)**. Pou toutbon, **Efase**.
 
-**Kategori:** bouton **Kategori** pou kreye, chanje non, oswa dezaktive yon kategori.
+**Kategori:** bouton **Kategori** pou kreye, chanje non, dezaktive oswa efase (poubèl la) yon kategori.
 
 ### 2.3 Enpòte pwodwi ak Excel
 
@@ -325,14 +348,16 @@ yo, ak yon envantè konplè chak mwa.
 4. Lè machandiz la rive: **Resevwa machandiz la**, korije kantite ki rive vre a, epi **Konfime resepsyon an**.
    Stock la monte, epi pri achte pwodwi yo pran pri bon an.
 
-**Anile bon an** sèlman pou yon bouyon (stock la pa chanje). Dat ekspirasyon yo sèvi pou alèt ekspirasyon an.
+**Anile bon an** sèlman pou yon bouyon (stock la pa chanje): li rete nan lis la kòm anile. **Efase** retire l nèt. Dat ekspirasyon yo sèvi pou alèt ekspirasyon an.
 
 ### 2.6 Kliyan
 
 Lis kliyan yo montre sa chak moun dwe. **Sèlman sa ki dwe** pou wè kredi ki deyò yo, ak **Total kliyan dwe**.
 
-- Peze yon kliyan pou chanje enfòmasyon li, **Limit kredi** li (0 = pa gen kredi), epi wè dènye vant ak dènye
+- Peze yon kliyan (oswa **Modifye**) pou chanje enfòmasyon li, **Limit kredi** li (0 = pa gen kredi), epi wè dènye vant ak dènye
   peman li.
+- **Efase** yon kliyan mande pou balans li zewo. Si yon kès ki te san rezo vann li kredi pandan ou t ap efase l, li
+  tounen nan lis la poukont li: konsa dèt la pa pèdi.
 - Kliyan an peye kredi l **sou kès la** (seksyon 1.10), konsa lajan an antre nan tiwa a.
 
 ### 2.7 Rapò
@@ -386,9 +411,10 @@ wòl ka fè.
 
 - **Kesye, manadjè, pwopriyetè** bezwen yon PIN pou konekte sou kès la. Manadjè ak pwopriyetè bezwen yon modpas tou
   pou Jesyon.
-- Pou chanje yon modpas oswa yon PIN, peze moun nan, antre nouvo a (kite kaz la vid pou pa chanje l), **Sove**.
+- Pou chanje yon modpas oswa yon PIN, peze **Modifye**, antre nouvo a (kite kaz la vid pou pa chanje l), **Sove**.
 - **Retire PIN lan** si yon moun pa dwe konekte sou kès yo ankò.
-- Yon moun ki kite travay la: retire **Aktif**. Pa gen efase, pou istorik li rete.
+- Yon moun ki kite travay la: **Efase** kont li. Vant li te fè yo rete nan rapò yo ak non l. Si li ka tounen, pito
+  retire **Aktif**.
 - *Bloke jiska ...*: kont lan bloke pou kèk minit apre plizyè move modpas. Tann, oswa bay li yon nouvo modpas.
 
 Nouvo itilizatè ak nouvo PIN rive sou kès yo nan anviwon 20 segonn.
@@ -409,7 +435,8 @@ Chak kès (òdinatè, tablèt) anrejistre yon sèl fwa.
 ki parèt **yon sèl fwa**: kopye yo. Sou nouvo kès la, chwazi **Mwen gen ID ak sekrè** epi antre yo.
 
 - **Nouvo sekrè**: si yon kès vòlè oswa pèdi, oswa si sekrè a soti. Ansyen sekrè a sispann mache touswit.
-- Retire **Aktif** pou yon kès ki pa sèvi ankò: li pa ka sinkwonize ankò.
+- Yon kès ki pa sèvi ankò: **anvan tou**, louvri l ak entènèt pou l voye tout vant li yo, epi fèmen kès la. Apre sa,
+  **Efase** l (oswa retire **Aktif** si li ka tounen). Vant li poko voye yo ap pèdi.
 - **Dènye kontak** montre dènye fwa chak kès pale ak sèvè a.
 
 Sou paj sa a, yon mesaj di si done sansib kès w ap itilize a (PIN, telefòn kliyan) byen pwoteje. Sou kès yo,

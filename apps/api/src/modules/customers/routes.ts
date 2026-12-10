@@ -2,7 +2,7 @@ import { customerPaymentSchema, customerUpdateSchema, customerUpsertSchema, pagi
 import { z } from 'zod';
 import { type App, created, ctx, deviceHeader, userAuth, zod } from '../../lib/http.ts';
 import { boolQuery } from '../catalog/routes.ts';
-import { createCustomerPayment, getCustomer, listCustomers, updateCustomer, upsertCustomer } from './service.ts';
+import { createCustomerPayment, deleteCustomer, getCustomer, listCustomers, updateCustomer, upsertCustomer } from './service.ts';
 
 const idParams = z.object({ id: uuidSchema });
 
@@ -30,6 +30,10 @@ export async function customerRoutes(app: App) {
     '/customers/:id',
     { schema: { tags, params: idParams, body: customerUpdateSchema }, preHandler: auth },
     async (req) => updateCustomer(db, req.params.id, req.body, ctx(req)),
+  );
+  // A seller may add a customer; removing one is for whoever manages credit.
+  r.delete('/customers/:id', { schema: { tags, params: idParams }, preHandler: userAuth('customer.credit') }, async (req) =>
+    deleteCustomer(db, req.params.id, ctx(req)),
   );
   r.post(
     '/customers/:id/payments',

@@ -1,7 +1,7 @@
 import type { UserCreateInput, UserUpdateInput } from '@mdmarket/shared';
-import { and, asc, eq, ne, sql } from 'drizzle-orm';
+import { and, asc, eq, isNull, ne, sql } from 'drizzle-orm';
 import type { DB } from '../../db/client.ts';
-import { users } from '../../db/schema.ts';
+import { cashSessions, users } from '../../db/schema.ts';
 import { audit, type ServiceContext } from '../../lib/context.ts';
 import { hashSecret, newId } from '../../lib/crypto.ts';
 import { conflict, isUniqueViolation, notFound } from '../../lib/errors.ts';
@@ -20,11 +20,11 @@ const publicColumns = {
 };
 
 export function listUsers(db: DB) {
-  return db.select(publicColumns).from(users).orderBy(asc(users.name));
+  return db.select(publicColumns).from(users).where(isNull(users.deletedAt)).orderBy(asc(users.name));
 }
 
 export async function getUser(db: DB, id: string) {
-  const [row] = await db.select(publicColumns).from(users).where(eq(users.id, id));
+  const [row] = await db.select(publicColumns).from(users).where(and(eq(users.id, id), isNull(users.deletedAt)));
   if (!row) throw notFound('Itilizatè a', 'USER_NOT_FOUND');
   return row;
 }
@@ -49,7 +49,7 @@ export async function createUser(db: DB, input: UserCreateInput, ctx: ServiceCon
 }
 
 export async function updateUser(db: DB, id: string, input: UserUpdateInput, ctx: ServiceContext) {
-  const [current] = await db.select().from(users).where(eq(users.id, id));
+  const [current] = await db.select().from(users).where(and(eq(users.id, id), isNull(users.deletedAt)));
   if (!current) throw notFound('Itilizatè a', 'USER_NOT_FOUND');
 
   const losesAdmin =
@@ -101,4 +101,32 @@ export async function updateUser(db: DB, id: string, input: UserUpdateInput, ctx
     },
   });
   return getUser(db, id);
+}
+
+/** The account disappears everywhere; what the person sold or changed keeps their name. */
+export async function deleteUser(db: DB, id: string, ctx: ServiceContext) {
+  // The admin who deletes stays, so there is always one left.
+  if (id === ctx.actor.id) throw conflict('SELF_DELETE', 'Ou pa ka efase pwòp kont ou');
+  await db.transaction(async (tx) => {
+    const [user] = await tx.select().from(users).where(and(eq(users.id, id), isNull(users.deletedAt))).for('update');
+    if (!user) throw notFound('Itilizatè a', 'USER_NOT_FOUND');
+    const [open] = await tx
+      .select({ id: cashSessions.id })
+      .from(cashSessions)
+      .where(and(eq(cashSessions.userId, id), isNull(cashSessions.closedAt)))
+      .limit(1);
+    if (open) throw conflict('USER_SESSION_OPEN', 'Moun sa a gen yon kès ki louvri. Fèmen kès la anvan ou efase kont lan.');
+    await tx
+      .update(users)
+      .set({ deletedAt: new Date(), active: false, pinHash: null, failedLogins: 0, lockedUntil: null })
+      .where(eq(users.id, id));
+    await revokeAllForUser(tx, id);
+    await audit(tx, ctx, {
+      action: 'user.delete',
+      entity: 'user',
+      entityId: id,
+      detail: { name: user.name, email: user.email, role: user.role },
+    });
+  });
+  return { id };
 }
