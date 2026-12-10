@@ -32,7 +32,8 @@ Chak moun gen pwòp kont li. Sistèm nan note non moun ki fè chak aksyon enpòt
 Ba ki anlè ekran an toujou montre:
 
 - non magazen an, non kès la ak non moun ki konekte a;
-- eta rezo a: **Sou entènèt** (vèt), **San rezo**, oswa kantite operasyon ki **ap tann** pou monte sou sèvè a;
+- eta rezo a: **Sou entènèt** (vèt), **San rezo** oswa **Pa ka sinkwonize** (wouj), ak kantite operasyon ki **ap tann**
+  pou monte sou sèvè a. Lè li wouj, peze l: li di w ki pwoblèm ki genyen;
 - bouton **Enprimant**, **Jesyon** (manadjè ak pwopriyetè), **Bloke**, ak chanjman lang lan.
 
 ### Sou telefòn ak ti ekran
@@ -76,6 +77,7 @@ rive sou kès yo lè rezo a la).
 
 - Pa janm bay okenn moun PIN ou: tout sa yo fè ak li ap sou non ou.
 - Si ou bliye PIN ou, mande administratè a yon nouvo.
+- Bouton **Aparèy sa a** (anba ekran an) se pou manadjè ak administratè a: gade [3.3](#33-aparèy-kès-yo).
 - Lè ou kite kès la, peze **Bloke**. Kès la bloke tou poukont li apre kèk minit san aktivite (5 minit pa defo).
   Vant ki t ap fèt la rete la; ou jis bezwen antre PIN ou ankò.
 
@@ -333,6 +335,9 @@ Lis **Mouvman** an montre tout istorik pwodwi a: vant, retou, achte, envantè, a
 3. **Sèlman liy ki gen ekart** montre diferans ant sistèm nan ak sa ou konte.
 4. **Valide envantè a**. Stock yo ajiste epi chak ajisteman ekri nan journal la. Ou pa ka defèt sa.
 
+Ou ka konte yon kategori apre yon lòt. Si ekran an bloke oswa ou soti anvan ou valide, sa ou te konte a rete sou aparèy
+la: li tounen lè ou louvri **Nouvo envantè** ankò. **Rekòmanse a zewo** efase l.
+
 Konseye: evite vann pwodwi w ap konte yo pandan konte a. Fè yon ti envantè chak semèn sou pwodwi ki vann plis
 yo, ak yon envantè konplè chak mwa.
 
@@ -380,7 +385,8 @@ epi onglè a:
 ### 2.8 Journal (pwopriyetè)
 
 **Journal** la montre chak aksyon sansib: koneksyon, chanjman pri, rabè, anilasyon, retou, mouvman stock,
-ouvèti ak fèmti kès, chanjman itilizatè... ak kilè ak kiyès. Filtre pa aksyon oswa pa moun. Pèsonn pa ka
+ouvèti ak fèmti kès, chanjman itilizatè... ak kilè, kiyès, sou ki pwodwi oswa ki moun, ak sa ki chanje (egz.
+*pri vant: 750.00 → 755.00*). Filtre pa aksyon oswa pa moun. Pèsonn pa ka
 modifye ni efase l.
 
 ### 2.9 Woutin manadjè a
@@ -425,8 +431,8 @@ Chak kès (òdinatè, tablèt) anrejistre yon sèl fwa.
 
 **Metòd 1 — sou kès la menm** (pi senp):
 
-1. Louvri aplikasyon an. Sou ekran **Konfigire aparèy sa a**, antre **Adrès sèvè a** (egz.
-   `https://pos.mdmarket.ht`) epi **Teste koneksyon**.
+1. Louvri aplikasyon an. Sou ekran **Konfigire aparèy sa a**, antre **Adrès sèvè a** (egz. `pos.mdmarket.ht`; ou pa
+   oblije tape `https://`) epi **Teste koneksyon**.
 2. Chwazi **Nouvo kès (admin)**, antre email ak modpas administratè a.
 3. Bay kès la yon non (**Kès 1**) ak yon **Prefiks** (**K1**): prefiks la parèt nan nimewo chak resi.
 4. **Anrejistre aparèy la**. Kès la telechaje katalòg la epi li pare.
@@ -438,6 +444,10 @@ ki parèt **yon sèl fwa**: kopye yo. Sou nouvo kès la, chwazi **Mwen gen ID ak
 - Yon kès ki pa sèvi ankò: **anvan tou**, louvri l ak entènèt pou l voye tout vant li yo, epi fèmen kès la. Apre sa,
   **Efase** l (oswa retire **Aktif** si li ka tounen). Vant li poko voye yo ap pèdi.
 - **Dènye kontak** montre dènye fwa chak kès pale ak sèvè a.
+- **Sèvè a chanje adrès, oswa kès la efase sou sèvè a:** sou kès la, nan ekran **Ki moun k ap travay?**, peze **Aparèy
+  sa a** epi antre PIN yon manadjè. **Chanje adrès la** verifye nouvo adrès la anvan li pran l. **Retire kès la sou
+  aparèy sa a** mennen w tounen sou premye ekran an, pou anrejistre l ankò. Vant ki poko monte yo ap pèdi: ekran an di
+  w konbyen ki genyen.
 
 Sou paj sa a, yon mesaj di si done sansib kès w ap itilize a (PIN, telefòn kliyan) byen pwoteje. Sou kès yo,
 itilize aplikasyon Windows oswa Android la, pa yon navigatè: se la done yo pi byen pwoteje.
@@ -489,12 +499,14 @@ anrejistre kanmenm.
 | Non mwen pa sou ekran **Ki moun k ap travay?** | Kont ou oswa PIN ou poko rive sou kès la: tann 20 segonn ak rezo, oswa mande administratè a. |
 | **San rezo** | Kontinye vann. Tcheke Wi-Fi a / kab la. Vant yo ap monte lè rezo a tounen. |
 | Konte **ap tann** la pa desann | Tcheke rezo a. Si l dire plis pase yon jounen, di manadjè a. |
+| **Pa ka sinkwonize** (wouj, anlè a) | Entènèt la mache, men sèvè a refize kès la. Peze l pou wè rezon an. Si kès la *efase oswa dezaktive*, administratè a gade nan Jesyon → **Aparèy**. Vant yo rete sou kès la; kontinye vann. |
 | **Pwoblèm sinkwonizasyon** | Sèvè a refize yon operasyon. Pa efase anyen: montre l bay yon manadjè, li ka peze **Eseye ankò**. |
 | *Pa jwenn pwodwi pou « ... »* | Kòd ba a pa nan sistèm nan. Vann li pa non si l egziste; sinon di manadjè a pou l ajoute kòd la. |
 | Eskanè a pa ekri anyen | Tcheke kab la / Bluetooth. Eseye tape kòd la. Eskanè a dwe nan mòd "klavye". |
 | Enprimant lan pa enprime (bouton wouj) | Tcheke papye, kouran, kab/Wi-Fi. Peze bouton an pou wè rezon an, epi **Enprime yon tès**. |
 | Tiwa a pa louvri | Tcheke kab tiwa a nan enprimant lan ak opsyon **Louvri tiwa a pou peman kach**. |
 | Gen yon ekart nan fèmti kès | Pa ajiste kont ou. Kenbe lajan an, bay manadjè a rapò a. |
+| *Kont lan bloke apre twòp echèk* | Tann kantite minit ekran an di a, oswa konekte ak PIN ou. |
 | Jesyon: *Aksyon sa a mande rezo* | Jesyon an bezwen entènèt. Tann rezo a. |
 | Jesyon: *Ou pa gen dwa pou aksyon sa a* | Wòl ou pa pèmèt sa. Mande yon manadjè oswa administratè a. |
 | Kès la mande yon **nouvo sekrè** lè l louvri | Kle pwoteksyon kès la pèdi (egz. aplikasyon an kopye sou yon lòt òdinatè). Administratè a bay yon **Nouvo sekrè** (Aparèy), epi antre l sou ekran an. Vant ki poko monte yo toujou la. |

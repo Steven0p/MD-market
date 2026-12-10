@@ -119,8 +119,29 @@ export async function push(db: DB, device: DeviceInfo, input: SyncPushInput, ip:
 }
 
 // ---------------------------------------------------------------- pull
+/** Same number as in drizzle/0003_sync_barrier.sql. */
+const SYNC_LOCK = 7305;
+
+/**
+ * The highest version that no transaction is still writing: the cursor must not go past it.
+ * Null when writers were busy all along; the register then keeps its cursor and asks again later.
+ */
+async function settledVersion(db: DB): Promise<number | null> {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 40));
+    // The sequence is read before the lock is tried, and the lock goes with this one statement.
+    const res = (await db.execute(
+      sql`select last_value, pg_try_advisory_xact_lock(${SYNC_LOCK}::bigint) as settled from sync_version_seq`,
+    )) as unknown as { rows: { last_value: string; settled: boolean }[] };
+    const row = res.rows[0];
+    if (row?.settled) return Number(row.last_value);
+  }
+  return null;
+}
+
 /** SPEC §9.3: everything that changed since `since` (a global version cursor). */
 export async function pull(db: DB, device: DeviceInfo, since: number, limit: number) {
+  const settled = (await settledVersion(db)) ?? since;
   const [productRows, categoryRows, userRows, customerRows, deviceRows, settingsRows, moveMax] = await Promise.all([
     db.select().from(products).where(gt(products.version, since)).orderBy(asc(products.version)).limit(limit),
     db.select().from(categories).where(gt(categories.version, since)).orderBy(asc(categories.version)).limit(limit),
@@ -155,9 +176,8 @@ export async function pull(db: DB, device: DeviceInfo, since: number, limit: num
 
   const lists = [productRows, categoryRows, userRows, customerRows, deviceRows];
   const full = lists.filter((l) => l.length === limit);
-  const hasMore = full.length > 0;
   let cursor: number;
-  if (hasMore) {
+  if (full.length > 0) {
     // Resume from the least advanced truncated list; others may resend a few rows (idempotent upserts).
     cursor = Math.min(...full.map((l) => Number(l[l.length - 1]!.version)));
   } else {
@@ -168,6 +188,9 @@ export async function pull(db: DB, device: DeviceInfo, since: number, limit: num
     ];
     cursor = Math.max(since, ...versions);
   }
+  // Rows above `settled` are sent now and again next time (idempotent upserts).
+  cursor = Math.max(since, Math.min(cursor, settled));
+  const hasMore = full.length > 0 && cursor > since;
 
   // Stock levels for products that moved since the cursor.
   const moved = await db

@@ -34,8 +34,8 @@ export class AppError extends Error {
 
 export const badRequest = (code: string, message: string, details?: unknown) =>
   new AppError(400, code, message, details);
-export const unauthorized = (message = 'Ou pa konekte oswa token an ekspire', code = 'UNAUTHORIZED') =>
-  new AppError(401, code, message);
+export const unauthorized = (message = 'Ou pa konekte oswa token an ekspire', code = 'UNAUTHORIZED', details?: unknown) =>
+  new AppError(401, code, message, details);
 export const forbidden = (message = 'Ou pa gen dwa pou aksyon sa a', code = 'FORBIDDEN', details?: unknown) =>
   new AppError(403, code, message, details);
 export const notFound = (what: string, code = 'NOT_FOUND', retryable = false) =>

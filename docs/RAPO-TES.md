@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Dat | 9 desanm 2026 |
+| Dat | 9 desanm 2026; tès otomatik yo (§2) relanse 10 desanm 2026 |
 | Vèsyon | 0.1.0 (kòd 9 desanm 2026, ak enpòtasyon pwodwi ak pakè `.deb`) |
 | Kote tès yo fèt | Òdinatè devlopman an (Linux Parrot 7, 6,7 Go RAM), Firefox, Electron 45, baz PGlite (menm motè ak PostgreSQL) |
 | Sa ki pa teste isit la | Materyèl reyèl (enprimant, tiwa, eskanè), yon vrè PC Windows, yon tablèt Android, sèvè pwodiksyon an (Docker) — gade §6 |
@@ -38,10 +38,10 @@ Objektif kaye chaj la (§2):
 ## 2. Tès otomatik
 
 Yo kouri ak `npm test` nan rasin depo a. Chak fichye tès gen pwòp baz done pa l (PGlite an memwa), konsa yo pa
-touche done magazen an. Pandan devlopman an, tès sèvè yo te pase tou sou yon vrè PostgreSQL 17
-(`TEST_DATABASE_URL`); tès enpòtasyon yo (nouvo) poko kouri sou PostgreSQL.
+touche done magazen an. Tout tès sèvè yo pase tou sou yon vrè PostgreSQL 17 (`TEST_DATABASE_URL`). Gen yon tès
+sinkwonizasyon (de ekriti an menm tan) ki kouri sou PostgreSQL sèlman: sou PGlite li sote.
 
-Rezilta 9 desanm 2026: **226 tès, 226 pase, 0 echwe.**
+Rezilta 10 desanm 2026: **281 tès, 281 pase, 0 echwe.**
 
 | Pati | Fichye | Tès | Pase |
 |---|---|--:|--:|
@@ -50,19 +50,22 @@ Rezilta 9 desanm 2026: **226 tès, 226 pase, 0 echwe.**
 | | `reports-rbac` (rapò, dwa chak wòl) | 19 | 19 |
 | | `sales` (vant, anilasyon, retou) | 19 | 19 |
 | | `stock` (mouvman, envantè, achte, ekspirasyon) | 17 | 17 |
-| | `sync` (sinkwonizasyon kès yo) | 9 | 9 |
+| | `sync` (sinkwonizasyon kès yo) | 10 | 10 |
+| | `delete` (efase pwodwi, kliyan, itilizatè, kès…) | 10 | 10 |
 | | `import` (enpòtasyon pwodwi) | 5 | 5 |
 | | `system` (eta sovgad) | 2 | 2 |
-| Kliyan (`apps/client`) | `logic` (panye, TCA, rabè, peman, monnen) | 25 | 25 |
+| Kliyan (`apps/client`) | `logic` (panye, TCA, rabè, peman, monnen, adrès sèvè) | 42 | 42 |
 | | `office` (ekran jesyon) | 13 | 13 |
 | | `import` (li Excel/CSV) | 10 | 10 |
-| | `operations` (vant lokal, sesyon) | 9 | 9 |
-| | `export`, `escpos`, `printers`, `receipt-share` | 29 | 29 |
+| | `operations` (vant lokal, sesyon) | 10 | 10 |
+| | `sync-engine` (sèvè ki refize kès la, rezo koupe) | 4 | 4 |
+| | `i18n` (mesaj erè, tradiksyon, journal) | 8 | 8 |
+| | `export`, `escpos`, `printers`, `receipt-share` | 35 | 35 |
 | | `vault` (done lokal chifre) | 8 | 8 |
 | | `refunds` | 7 | 7 |
 | | `icons` (pa gen emoji) | 2 | 2 |
-| | Entegrasyon ak vrè sèvè a: `sync`, `office`, `refunds` | 20 | 20 |
-| **Total** | | **226** | **226** |
+| | Entegrasyon ak vrè sèvè a: `sync`, `office`, `refunds` | 28 | 28 |
+| **Total** | | **281** | **281** |
 
 Sa yo kouvri:
 
@@ -76,6 +79,8 @@ Sa yo kouvri:
 - **Rapò**: total pa jou = vant, benefis, jou magazen an (fizo Pòtoprens).
 - **Kliyan an (kès)**: vant san rezo, nimewo resi, vant an atant, panye, peman miks, done lokal chifre.
 - **Enpòtasyon pwodwi**: fichye Excel ak CSV reyèl, liy ki gen erè, doub.
+- **Lè gen pwoblèm**: kès efase oswa dezaktive sou sèvè a, chanje adrès sèvè a, retire yon kès sou yon aparèy, mesaj
+  erè an kreyòl ak an franse.
 - **Enprimant**: kòmand ESC/POS, aksan, koupe, tiwa, erè enprimant.
 
 ---
@@ -110,7 +115,7 @@ Jounen tès la kouri de fwa (dezyèm fwa a ak script ki nan depo a, atravè prox
 | 1 | 0,89 s / 1,66 s | 1,06 s / 1,65 s | 0,7 s |
 | 2 | 1,15 s / 2,03 s | 1,33 s / 2,06 s | 1,0 s |
 
-Obsèvasyon: lè rezo a fèk koupe, ba anlè a montre « Ap sinkronize… » jiskaske demann ki t ap fèt la rive nan limit
+Obsèvasyon: lè rezo a fèk koupe, ba anlè a montre « Ap sinkwonize… » jiskaske demann ki t ap fèt la rive nan limit
 20 segonn li, answit « San rezo ». Vant yo pa janm bloke pandan tan sa a.
 
 ---
@@ -130,6 +135,7 @@ Tès sa yo fèt pandan devlopman an (script Playwright), sou yon kopi baz done:
 | Enpòtasyon pwodwi (CSV Excel franse: apèsi, anyen pa ekri anvan konfimasyon, rezilta kòrèk) | Pase |
 | Aplikasyon Linux `.deb`: konfigirasyon kès, PIN, jesyon, enpòtasyon pwodwi | Pase |
 | Ikòn: pa gen emoji nan okenn ekran | Pase |
+| Sèvè ki pa reponn, kès ki efase sou sèvè a, « Aparèy sa a », envantè ki kontinye apre blokaj, journal (telefòn ak òdinatè, kreyòl ak franse) | Pase (10 desanm) |
 
 ---
 

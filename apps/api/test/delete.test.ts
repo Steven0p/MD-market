@@ -64,6 +64,7 @@ describe('products and categories', () => {
     // History: the sale, its line and the journal (names for old purchases on request).
     expect((await env.call('GET', `/sales/${sale.id}`, { token: env.tokens.manager })).body.items[0]).toMatchObject({ productId: p.id, name: 'Pou efase' });
     expect((await auditActions(env, 'product.delete')).find((a) => a.entityId === p.id)?.detail).toMatchObject({ name: 'Pou efase', stock: 8 });
+    expect((await auditActions(env, 'product.create')).find((e) => e.entityId === p.id)?.entityName).toBe('Pou efase');
     expect((await withDeleted()).some((x) => x.id === p.id)).toBe(true);
 
     const again = await createProduct(env, { name: 'Nouvo', barcode: '7461112223334' });

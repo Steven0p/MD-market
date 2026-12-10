@@ -56,10 +56,8 @@ export async function login(deps: Deps, input: { email: string; password: string
 
   if (user.lockedUntil && user.lockedUntil > new Date()) {
     await writeAudit(db, { userId: user.id, ip }, { action: 'auth.login_failed', detail: { reason: 'locked' } });
-    throw unauthorized(
-      `Kont lan bloke jiska ${user.lockedUntil.toISOString()} apre twòp echèk`,
-      'ACCOUNT_LOCKED',
-    );
+    const minutes = Math.max(1, Math.ceil((user.lockedUntil.getTime() - Date.now()) / 60_000));
+    throw unauthorized(`Kont lan bloke apre twòp echèk. Eseye ankò nan ${minutes} minit.`, 'ACCOUNT_LOCKED', { minutes });
   }
 
   const ok = await verifySecret(user.passwordHash, input.password);

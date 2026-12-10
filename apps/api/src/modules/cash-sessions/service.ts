@@ -30,39 +30,38 @@ const n = (v: unknown) => Number(v ?? 0);
 /** SPEC §6.6: what should be in the drawer, per currency. */
 export async function summarizeSession(db: DB, session: CashSession): Promise<SessionSummary> {
   const sid = session.id;
-  const [salesAgg, payAgg, refundAgg, custAgg] = await Promise.all([
-    db
-      .select({
-        completed: sql<number>`count(*) filter (where ${sales.status} = 'completed')::int`,
-        voided: sql<number>`count(*) filter (where ${sales.status} = 'voided')::int`,
-        total: sql<number>`coalesce(sum(${sales.total}) filter (where ${sales.status} = 'completed'), 0)::bigint`,
-        change: sql<number>`coalesce(sum(${sales.changeDue}) filter (where ${sales.status} = 'completed'), 0)::bigint`,
-      })
-      .from(sales)
-      .where(eq(sales.sessionId, sid)),
-    db
-      .select({
-        method: payments.method,
-        currency: payments.currency,
-        amount: sql<number>`coalesce(sum(${payments.amount}), 0)::bigint`,
-        amountBase: sql<number>`coalesce(sum(${payments.amountBase}), 0)::bigint`,
-      })
-      .from(payments)
-      .innerJoin(sales, eq(sales.id, payments.saleId))
-      .where(and(eq(sales.sessionId, sid), eq(sales.status, 'completed')))
-      .groupBy(payments.method, payments.currency),
-    db
-      .select({
-        cash: sql<number>`coalesce(sum(${refunds.amount}) filter (where ${refunds.method} = 'cash'), 0)::bigint`,
-        total: sql<number>`coalesce(sum(${refunds.amount}), 0)::bigint`,
-      })
-      .from(refunds)
-      .where(eq(refunds.sessionId, sid)),
-    db
-      .select({ cash: sql<number>`coalesce(sum(${customerPayments.amount}), 0)::bigint` })
-      .from(customerPayments)
-      .where(and(eq(customerPayments.sessionId, sid), eq(customerPayments.method, 'cash'))),
-  ]);
+  // One after the other: inside a transaction (closeSession) they share a single connection.
+  const salesAgg = await db
+    .select({
+      completed: sql<number>`count(*) filter (where ${sales.status} = 'completed')::int`,
+      voided: sql<number>`count(*) filter (where ${sales.status} = 'voided')::int`,
+      total: sql<number>`coalesce(sum(${sales.total}) filter (where ${sales.status} = 'completed'), 0)::bigint`,
+      change: sql<number>`coalesce(sum(${sales.changeDue}) filter (where ${sales.status} = 'completed'), 0)::bigint`,
+    })
+    .from(sales)
+    .where(eq(sales.sessionId, sid));
+  const payAgg = await db
+    .select({
+      method: payments.method,
+      currency: payments.currency,
+      amount: sql<number>`coalesce(sum(${payments.amount}), 0)::bigint`,
+      amountBase: sql<number>`coalesce(sum(${payments.amountBase}), 0)::bigint`,
+    })
+    .from(payments)
+    .innerJoin(sales, eq(sales.id, payments.saleId))
+    .where(and(eq(sales.sessionId, sid), eq(sales.status, 'completed')))
+    .groupBy(payments.method, payments.currency);
+  const refundAgg = await db
+    .select({
+      cash: sql<number>`coalesce(sum(${refunds.amount}) filter (where ${refunds.method} = 'cash'), 0)::bigint`,
+      total: sql<number>`coalesce(sum(${refunds.amount}), 0)::bigint`,
+    })
+    .from(refunds)
+    .where(eq(refunds.sessionId, sid));
+  const custAgg = await db
+    .select({ cash: sql<number>`coalesce(sum(${customerPayments.amount}), 0)::bigint` })
+    .from(customerPayments)
+    .where(and(eq(customerPayments.sessionId, sid), eq(customerPayments.method, 'cash')));
 
   const byMethod = { cash: 0, card: 0, mobile: 0, credit: 0 };
   let cashHtg = 0;

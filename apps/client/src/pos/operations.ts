@@ -139,6 +139,7 @@ export async function completeSale(db: LocalDb, args: CompleteSaleArgs): Promise
 /** Voiding needs a manager (SPEC §6.4); the manager is the actor of the op. */
 export async function voidSale(db: LocalDb, sale: LocalSale, approver: Actor, reason: string): Promise<void> {
   await db.transaction('rw', [db.sales, db.outbox], async () => {
+    if ((await db.sales.get(sale.id))?.status === 'voided') return; // confirmed twice
     await db.sales.update(sale.id, { status: 'voided', voidReason: reason });
     await db.outbox.add(outboxEntry('sale.void', approver.id, sale.id, { saleId: sale.id, reason }, newId()));
   });

@@ -56,6 +56,8 @@ describe('login', () => {
     const res = await env.login('lock@test.ht', PASSWORD);
     expect(res.status).toBe(401);
     expect(res.body.error.code).toBe('ACCOUNT_LOCKED');
+    expect(res.body.error.message).toMatch(/nan \d+ minit/);
+    expect(res.body.error.details.minutes).toBeGreaterThanOrEqual(1);
     const failures = await auditActions(env, 'auth.login_failed');
     expect(failures.length).toBeGreaterThanOrEqual(3);
   });

@@ -183,6 +183,11 @@ html {
   .card-table td {
     padding-inline: 0.5rem;
   }
+  /* "Prix de vente" on two lines rather than a column pushed out of sight. */
+  .card-table th {
+    white-space: normal;
+    vertical-align: bottom;
+  }
 }
 
 body {

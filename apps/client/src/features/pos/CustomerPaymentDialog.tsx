@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import type { LocalCustomer, LocalCustomerPayment } from '../../db/local.ts';
 import { useT } from '../../i18n/index.ts';
+import { errorText } from '../../lib/error-text.ts';
 import { formatDateTime, htg } from '../../lib/format.ts';
 import { customerPaymentsOf, recordCustomerPayment } from '../../pos/operations.ts';
 import { customerPaymentTicket, paymentLabelKey } from '../../pos/tickets.ts';
@@ -47,7 +48,7 @@ export function CustomerPaymentDialog({ customer, onClose }: { customer: LocalCu
       void engine?.syncNow();
       void autoPrintTicket(customerPaymentTicket(payment, balance, ticketCtx));
     } catch (err) {
-      setError((err as Error).message);
+      setError(errorText(err));
     } finally {
       setBusy(false);
     }

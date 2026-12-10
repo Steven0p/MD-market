@@ -1,10 +1,17 @@
 import { DEFAULT_SETTINGS, type Settings } from '@mdmarket/shared';
 import type { LocalCategory, LocalCustomer, LocalDb, LocalProduct, LocalUser, OutboxOp } from '../db/local.ts';
 import { sealCustomers, sealUsers } from '../db/sealed.ts';
-import { type ApiClient, NetworkError } from '../lib/api.ts';
+import { type ApiClient, ApiError, NetworkError } from '../lib/api.ts';
 import { newId } from '../lib/ids.ts';
 
 /** SPEC §9: push the outbox in order, then pull changes since the last cursor. */
+
+/** Why the last pass failed although the server answers. */
+export interface SyncProblem {
+  code: string;
+  message: string;
+  details?: unknown;
+}
 
 export interface SyncState {
   online: boolean;
@@ -12,7 +19,7 @@ export interface SyncState {
   pending: number;
   conflicts: number;
   lastSyncAt: string | null;
-  lastError: string | null;
+  lastError: SyncProblem | null;
 }
 
 interface PushResult {
@@ -50,12 +57,26 @@ export interface SyncEngineOptions {
 export const MAX_BACKOFF_MS = 5 * 60_000;
 export const backoffMs = (attempts: number) => Math.min(1000 * 2 ** Math.max(0, attempts - 1), MAX_BACKOFF_MS);
 
+/** The server does not know this register (deleted, deactivated, new secret): asking again every few seconds is no use. */
+const REFUSED = new Set(['INVALID_DEVICE_CREDENTIALS', 'DEVICE_DISABLED']);
+export const REFUSED_PAUSE_MS = 5 * 60_000;
+
+const problemOf = (err: unknown): SyncProblem =>
+  err instanceof ApiError
+    ? { code: err.code, message: err.message, details: err.details }
+    : { code: 'CLIENT_ERROR', message: err instanceof Error ? err.message : String(err) };
+
+/** A pull still in flight when its engine was stopped: what it brings is no longer wanted. */
+class EngineStopped extends Error {}
+
 const pickFields = <T extends object>(row: Record<string, unknown>, keys: (keyof T)[]): T =>
   Object.fromEntries(keys.map((k) => [k, row[k as string] ?? null])) as T;
 
 export class SyncEngine {
   private current: Promise<void> | null = null;
   private again = false;
+  private stopped = false;
+  private pausedUntil = 0;
   private timer: ReturnType<typeof setInterval> | undefined;
   private readonly batchSize: number;
   private readonly pullLimit: number;
@@ -81,6 +102,7 @@ export class SyncEngine {
 
   private set(patch: Partial<SyncState>) {
     this.state = { ...this.state, ...patch };
+    if (this.stopped) return;
     for (const l of this.listeners) l(this.state);
   }
 
@@ -101,12 +123,15 @@ export class SyncEngine {
 
   start(intervalMs = 20_000): void {
     if (this.timer) return;
+    this.stopped = false;
     void this.recover().then(() => this.syncNow());
     this.timer = setInterval(() => void this.syncNow(), intervalMs);
     globalThis.addEventListener?.('online', this.onOnline);
   }
 
+  /** A run in progress writes nothing more to the local data (the device may be changing server or being removed). */
   stop(): void {
+    this.stopped = true;
     if (this.timer) clearInterval(this.timer);
     this.timer = undefined;
     globalThis.removeEventListener?.('online', this.onOnline);
@@ -116,13 +141,15 @@ export class SyncEngine {
 
   /**
    * Runs push then pull. A call made while a run is in progress coalesces into one extra
-   * pass of that run, and resolves only once that pass is over.
+   * pass of that run, and resolves only once that pass is over. `force`: a person asked, do not
+   * wait for the end of the pause that follows a refusal.
    */
-  syncNow(): Promise<void> {
+  syncNow(options: { force?: boolean } = {}): Promise<void> {
     if (this.current) {
       this.again = true;
       return this.current;
     }
+    if (!options.force && this.now() < this.pausedUntil) return this.refreshCounts();
     this.current = this.run().finally(() => {
       this.current = null;
     });
@@ -137,12 +164,17 @@ export class SyncEngine {
         await this.pushAll();
         await this.pullAll();
       } while (this.again);
+      this.pausedUntil = 0;
       const at = new Date(this.now()).toISOString();
       await this.db.setMeta('lastSyncAt', at);
       this.set({ online: true, lastError: null, lastSyncAt: at });
     } catch (err) {
       if (err instanceof NetworkError) this.set({ online: false });
-      else this.set({ online: true, lastError: err instanceof Error ? err.message : String(err) });
+      else if (!(err instanceof EngineStopped)) {
+        const problem = problemOf(err);
+        if (REFUSED.has(problem.code)) this.pausedUntil = this.now() + REFUSED_PAUSE_MS;
+        this.set({ online: true, lastError: problem });
+      }
     } finally {
       this.set({ syncing: false });
       await this.refreshCounts();
@@ -242,6 +274,7 @@ export class SyncEngine {
       ),
     );
     await db.transaction('rw', [db.products, db.categories, db.users, db.customers, db.stock, db.meta], async () => {
+      if (this.stopped) throw new EngineStopped();
       if (changes.products.length) {
         await db.products.bulkPut(
           changes.products.map((p) =>
@@ -287,6 +320,6 @@ export class SyncEngine {
         op.attempts = 0;
       });
     await this.refreshCounts();
-    void this.syncNow();
+    void this.syncNow({ force: true });
   }
 }

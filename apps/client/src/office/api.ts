@@ -137,10 +137,10 @@ export const listStock = (
 ) => s.request<Page<StockRow>>('GET', '/stock', { query: query as Query });
 
 /** Every active product with its stock, for a full count sheet. */
-export async function listAllStock(s: UserSession, categoryId?: string): Promise<StockRow[]> {
+export async function listAllStock(s: UserSession): Promise<StockRow[]> {
   const rows: StockRow[] = [];
   for (let page = 1; page < 200; page++) {
-    const res = await listStock(s, { categoryId, page, pageSize: 500 });
+    const res = await listStock(s, { page, pageSize: 500 });
     rows.push(...res.items);
     if (rows.length >= res.total || res.items.length === 0) break;
   }
@@ -423,6 +423,8 @@ export interface AuditEntry {
   action: string;
   entity: string;
   entityId: string | null;
+  /** Name of the product, person, register… (older servers omit it). */
+  entityName?: string | null;
   detail: Record<string, unknown> | null;
   userId: string | null;
   userName: string | null;

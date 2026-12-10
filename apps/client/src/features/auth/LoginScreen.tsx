@@ -1,7 +1,8 @@
 import { can } from '@mdmarket/shared';
 import { useState } from 'react';
 import { useT } from '../../i18n/index.ts';
-import { ApiError, NetworkError } from '../../lib/api.ts';
+import { NetworkError } from '../../lib/api.ts';
+import { errorText } from '../../lib/error-text.ts';
 import { verifyPin } from '../../lib/pin.ts';
 import { UserSession } from '../../lib/user-session.ts';
 import { hasOfficeAccess } from '../../office/sections.ts';
@@ -11,6 +12,8 @@ import { TopBar } from '../../ui/TopBar.tsx';
 import { Alert, Button, cx, Field, PinPad, TextInput } from '../../ui/kit.tsx';
 import type { LocalUser } from '../../db/local.ts';
 import { Icon } from '../../ui/Icon.tsx';
+import { serverLabel } from '../sync/SyncIssuesDialog.tsx';
+import { DeviceDialog } from './DeviceDialog.tsx';
 
 const roleColor: Record<string, string> = {
   cashier: 'bg-sky-100 text-sky-800',
@@ -33,6 +36,7 @@ export function LoginScreen() {
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [showDevice, setShowDevice] = useState(false);
 
   const sellers = users.filter((u) => u.pinHash && can(u.role, 'sale.create'));
 
@@ -64,7 +68,7 @@ export function LoginScreen() {
         login(person, session);
       }
     } catch (err) {
-      setError(err instanceof NetworkError ? t('common.offlineAction') : err instanceof ApiError ? err.message : t('common.error'));
+      setError(err instanceof NetworkError ? t('login.unreachable', { url: serverLabel(device?.serverUrl ?? '') }) : errorText(err));
     } finally {
       setBusy(false);
     }
@@ -150,14 +154,18 @@ export function LoginScreen() {
               </form>
             )}
 
-            <div className="mt-6 text-center short:mt-2">
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-x-4 short:mt-2">
               <Button variant="ghost" size="sm" onClick={() => setMode(mode === 'pin' ? 'password' : 'pin')}>
                 {mode === 'pin' ? t('login.withPassword') : t('login.withPin')}
+              </Button>
+              <Button variant="ghost" size="sm" className="text-slate-500" data-testid="this-device" onClick={() => setShowDevice(true)}>
+                <Icon name="gear" /> {t('office.device.thisOne')}
               </Button>
             </div>
           </div>
         </div>
       </main>
+      {showDevice && <DeviceDialog onClose={() => setShowDevice(false)} />}
     </div>
   );
 }

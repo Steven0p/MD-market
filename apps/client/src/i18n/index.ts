@@ -6,23 +6,25 @@ export type Lang = 'ht' | 'fr';
 const dictionaries: Record<Lang, Record<MessageKey, string>> = { ht, fr };
 const STORAGE_KEY = 'mdmarket.lang';
 
-function initialLang(): Lang {
+function savedLang(): Lang | null {
   try {
     const saved = globalThis.localStorage?.getItem(STORAGE_KEY);
     if (saved === 'ht' || saved === 'fr') return saved;
   } catch {
     // localStorage unavailable (tests, private mode)
   }
-  return 'ht';
+  return null;
 }
 
 interface LangState {
   lang: Lang;
   setLang: (lang: Lang) => void;
+  /** The store's language, until someone picks one on this device. */
+  setDefaultLang: (lang: string) => void;
 }
 
 export const useLang = create<LangState>((set) => ({
-  lang: initialLang(),
+  lang: savedLang() ?? 'ht',
   setLang: (lang) => {
     try {
       localStorage.setItem(STORAGE_KEY, lang);
@@ -30,6 +32,9 @@ export const useLang = create<LangState>((set) => ({
       // ignore
     }
     set({ lang });
+  },
+  setDefaultLang: (lang) => {
+    if ((lang === 'ht' || lang === 'fr') && !savedLang()) set({ lang });
   },
 }));
 

@@ -30,22 +30,28 @@ export function addProduct(cart: CartSnapshot, product: LocalProduct, qty = 1): 
 
 export function setLineQty(cart: CartSnapshot, lineId: string, qty: number): CartSnapshot {
   if (qty <= 0) return removeLine(cart, lineId);
-  return {
+  return tidyDiscounts({
     ...cart,
     lines: cart.lines.map((l) =>
       l.id === lineId ? { ...l, qty, discount: Math.min(l.discount, l.unitPrice * qty) } : l,
     ),
-  };
+  });
 }
 
 export function removeLine(cart: CartSnapshot, lineId: string): CartSnapshot {
   const lines = cart.lines.filter((l) => l.id !== lineId);
-  return clampCartDiscount({ ...cart, lines });
+  return tidyDiscounts({ ...cart, lines });
 }
 
-function clampCartDiscount(cart: CartSnapshot): CartSnapshot {
+/**
+ * A cart that shrank cannot be discounted by more than what is left in it; and a manager's approval goes
+ * with the discount it was given for, not with the next one.
+ */
+function tidyDiscounts(cart: CartSnapshot): CartSnapshot {
   const max = cart.lines.reduce((a, l) => a + l.unitPrice * l.qty - l.discount, 0);
-  return cart.cartDiscount > max ? { ...cart, cartDiscount: Math.max(0, max) } : cart;
+  const cartDiscount = Math.min(cart.cartDiscount, Math.max(0, max));
+  const discounted = cartDiscount > 0 || cart.lines.some((l) => l.discount > 0);
+  return { ...cart, cartDiscount, discountApprovedBy: discounted ? cart.discountApprovedBy : null };
 }
 
 export function cartTotals(cart: CartSnapshot, pricesIncludeTax: boolean): SaleTotals {
@@ -105,12 +111,12 @@ export const useCart = create<CartStore>((set, get) => ({
   },
   setLineDiscount: (lineId, cents) =>
     set((s) =>
-      clampCartDiscount({
+      tidyDiscounts({
         ...snapshotOf(s),
         lines: s.lines.map((l) => (l.id === lineId ? { ...l, discount: Math.max(0, Math.min(cents, l.unitPrice * l.qty)) } : l)),
       }),
     ),
-  setCartDiscount: (cents) => set((s) => clampCartDiscount({ ...snapshotOf(s), cartDiscount: Math.max(0, cents) })),
+  setCartDiscount: (cents) => set((s) => tidyDiscounts({ ...snapshotOf(s), cartDiscount: Math.max(0, cents) })),
   setCustomer: (customerId) => set({ customerId }),
   setApproval: (userId) => set({ discountApprovedBy: userId }),
   select: (lineId) => set({ selectedId: lineId }),

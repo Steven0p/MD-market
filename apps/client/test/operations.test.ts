@@ -121,6 +121,14 @@ describe('completeSale', () => {
     expect(op).toMatchObject({ actorId: manager.id, data: { saleId: sale.id, reason: 'Erè kesye' } });
     expect(await sessionSummary(db, session)).toMatchObject({ salesCount: 0, voidedCount: 1, expectedHtg: 0 });
   });
+
+  it('voids a sale once, even asked twice', async () => {
+    const session = await openCashSession(db, cashier, 0, 0);
+    const sale = await sell(session, 1, 11_000);
+    await voidSale(db, sale, manager, 'Erè kesye');
+    await voidSale(db, sale, manager, 'Erè kesye'); // the list still shows the sale as it was
+    expect(await db.outbox.where('type').equals('sale.void').count()).toBe(1);
+  });
 });
 
 describe('customers and held carts', () => {

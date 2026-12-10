@@ -1,10 +1,11 @@
-import { type ReactNode, type SelectHTMLAttributes, useLayoutEffect, useRef } from 'react';
+import { type ReactNode, type SelectHTMLAttributes, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useT } from '../i18n/index.ts';
 import { SessionExpiredError, type UserSession } from '../lib/user-session.ts';
 import { useApp } from '../state/app.ts';
 import { Alert, Button, cx, fieldClass, Modal } from '../ui/kit.tsx';
 import type { DateRange, Deleted } from './api.ts';
-import { errorText, useMutation } from './hooks.ts';
+import { errorText } from '../lib/error-text.ts';
+import { useMutation } from './hooks.ts';
 import { presetRange, type RangePreset } from './logic.ts';
 import { Icon } from '../ui/Icon.tsx';
 
@@ -332,17 +333,27 @@ export function DateRangeBar({ value, onChange }: { value: DateRange; onChange: 
 
 /** Integer input that reports numbers (or null while empty/invalid). */
 export function IntInput({ value, onChange, min = 0, className, ...rest }: { value: number | null; onChange: (n: number | null) => void; min?: number; className?: string; 'aria-label'?: string; autoFocus?: boolean }) {
+  // What is typed, so that a "-" on its way to "-5" stays on screen.
+  const [text, setText] = useState(value === null ? '' : String(value));
+  const last = useRef(value);
+  useEffect(() => {
+    if (value === last.current) return;
+    last.current = value;
+    setText(value === null ? '' : String(value));
+  }, [value]);
   return (
     <input
-      inputMode="numeric"
+      inputMode={min < 0 ? 'text' : 'numeric'} // number pads have no minus sign
       className={cx(fieldClass, 'w-full text-right font-mono', className ?? 'h-12 text-lg')}
-      value={value === null ? '' : String(value)}
+      value={text}
       onFocus={(e) => e.target.select()}
       onChange={(e) => {
         const raw = e.target.value.replace(min < 0 ? /[^\d-]/g : /\D/g, '');
-        if (raw === '' || raw === '-') return onChange(null);
-        const n = Number(raw);
-        onChange(Number.isSafeInteger(n) ? n : null);
+        const n = raw === '' || raw === '-' ? null : Number(raw);
+        const next = n !== null && Number.isSafeInteger(n) ? n : null;
+        last.current = next;
+        setText(raw);
+        onChange(next);
       }}
       {...rest}
     />

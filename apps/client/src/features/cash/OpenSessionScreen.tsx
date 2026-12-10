@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useT } from '../../i18n/index.ts';
 import { CheckoutError, openCashSession } from '../../pos/operations.ts';
+import { errorText } from '../../lib/error-text.ts';
 import { finePointer } from '../../lib/pointer.ts';
 import { useApp } from '../../state/app.ts';
 import { OfficeButton, TopBar } from '../../ui/TopBar.tsx';
@@ -24,7 +25,7 @@ export function OpenSessionScreen() {
       setSession(session);
       void engine?.syncNow();
     } catch (err) {
-      setError(err instanceof CheckoutError ? err.message : t('common.error'));
+      setError(err instanceof CheckoutError ? errorText(err) : t('common.error'));
       // Another tab or a crash left a session behind: reload it instead of opening a second one.
       const existing = await db.getMeta('session');
       if (existing) setSession(existing);

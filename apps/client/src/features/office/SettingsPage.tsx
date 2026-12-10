@@ -151,7 +151,6 @@ export function SettingsPage() {
             <Select className="w-full" {...field('defaultLanguage')}>
               <option value="ht">Kreyòl</option>
               <option value="fr">Français</option>
-              <option value="en">English</option>
             </Select>
           </Field>
         </section>

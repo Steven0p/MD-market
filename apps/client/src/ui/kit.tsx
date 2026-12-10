@@ -239,7 +239,7 @@ export function PinPad({
     const onKey = (e: KeyboardEvent) => {
       if (/^\d$/.test(e.key)) press(e.key);
       else if (e.key === 'Backspace') setPin((p) => p.slice(0, -1));
-      else if (e.key === 'Enter') void submit(pinRef.current, true);
+      else if (e.key === 'Enter' && pinRef.current.length >= 4) void submit(pinRef.current, true);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

@@ -75,6 +75,7 @@ export class ApiClient {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? 20_000);
     let res: Response;
+    let text = '';
     try {
       res = await this.fetchImpl(this.url(path, opts.query), {
         method,
@@ -82,6 +83,8 @@ export class ApiClient {
         body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
         signal: controller.signal,
       });
+      // Still under the timer: the connection can drop between the headers and the body.
+      if (res.status !== 204) text = await res.text();
     } catch (err) {
       throw new NetworkError((err as Error).message);
     } finally {
@@ -89,7 +92,6 @@ export class ApiClient {
     }
 
     if (res.status === 204) return undefined as T;
-    const text = await res.text();
     let data: unknown;
     try {
       data = text ? JSON.parse(text) : undefined;

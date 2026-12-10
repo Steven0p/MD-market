@@ -347,3 +347,36 @@ describe('back-office on a device that is not a register', () => {
     app().lock();
   });
 });
+
+describe('this device as a register', () => {
+  const app = () => useApp.getState();
+
+  it('changes server only for one that knows it, and comes back to the first screen when removed', async () => {
+    const created = await office.createDevice(admin, { name: 'Kès tès', prefix: 'KT' });
+    await app().configureDevice({ serverUrl: baseUrl, deviceId: created.device.id, secret: created.secret, name: 'Kès tès', prefix: 'KT' });
+    await app().engine!.syncNow();
+    expect(await app().db.products.count()).toBeGreaterThan(0);
+
+    const engine = app().engine;
+    await expect(app().changeServer('http://127.0.0.1:1')).rejects.toThrow();
+    expect(app().device?.serverUrl).toBe(baseUrl);
+    expect(app().engine).toBe(engine);
+    const other = baseUrl.replace('127.0.0.1', 'localhost'); // same server by another name
+    await app().changeServer(other);
+    expect(app().device).toMatchObject({ serverUrl: other, deviceId: created.device.id });
+
+    // Deleted on the server: sync says so, and the register can be removed from the device.
+    await app().engine!.syncNow();
+    await office.deleteDevice(admin, created.device.id);
+    await app().engine!.syncNow({ force: true });
+    expect(app().sync.lastError?.code).toMatch(/INVALID_DEVICE_CREDENTIALS|DEVICE_DISABLED/);
+    await app().setPrinter({ ...app().printer });
+    await app().forgetDevice();
+    expect(app()).toMatchObject({ phase: 'setup', device: null, engine: null, users: [], serverUrl: other });
+    expect(app().sync.lastError).toBeNull();
+    expect(await app().db.products.count()).toBe(0);
+    expect(await app().db.getMeta('device')).toBeUndefined();
+    expect(await app().db.getMeta('cursor')).toBeUndefined();
+    expect(await app().db.getMeta('printer')).toBeDefined(); // the printer stays plugged in
+  });
+});

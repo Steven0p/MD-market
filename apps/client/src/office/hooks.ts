@@ -1,7 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { type DependencyList, useCallback, useEffect, useRef, useState } from 'react';
-import { translate, useLang } from '../i18n/index.ts';
-import { ApiError, NetworkError } from '../lib/api.ts';
+import { errorText } from '../lib/error-text.ts';
 import { SessionExpiredError, type UserSession } from '../lib/user-session.ts';
 import { useApp } from '../state/app.ts';
 
@@ -15,16 +14,6 @@ export function useOffice(): UserSession {
 /** A refused refresh token sends the person back to the password prompt. */
 function noteExpiry(err: unknown) {
   if (err instanceof SessionExpiredError) useApp.getState().setOffice(null);
-}
-
-export function errorText(err: unknown): string {
-  const lang = useLang.getState().lang;
-  if (err instanceof NetworkError) return translate(lang, 'common.offlineAction');
-  if (err instanceof ApiError) {
-    if (err.status === 403) return translate(lang, 'office.forbidden');
-    return err.message;
-  }
-  return err instanceof Error ? err.message : String(err);
 }
 
 export interface Remote<T> {

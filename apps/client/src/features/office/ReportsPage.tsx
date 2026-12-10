@@ -1,6 +1,7 @@
 import { can } from '@mdmarket/shared';
 import { type ReactNode, useState } from 'react';
 import { useT } from '../../i18n/index.ts';
+import { errorText } from '../../lib/error-text.ts';
 import { formatDateTime, htg, money, usd } from '../../lib/format.ts';
 import {
   cashSessionsReport,
@@ -76,7 +77,7 @@ function ExportMenu<T>({
       );
       await saveFile(file.filename, file.blob);
     } catch (err) {
-      setError(t('office.export.failed', { error: (err as Error).message }));
+      setError(t('office.export.failed', { error: errorText(err) }));
     } finally {
       setBusy(null);
     }
@@ -194,7 +195,7 @@ function DailyReport({ range }: { range: DateRange }) {
       >
         {rows.map((r) => (
           <tr key={r.day}>
-            <td className={cx(td, 'font-mono')}>{r.day}</td>
+            <td className={cx(td, 'font-mono')}>{dayLabel(r.day)}</td>
             <td className={tdNum}>{r.salesCount}</td>
             <td className={tdNum}>{money(r.total)}</td>
             <td className="card-skip w-1/4 px-3">
@@ -568,7 +569,7 @@ function ProfitReport({ range }: { range: DateRange }) {
       >
         {rows.map((r) => (
           <tr key={r.day}>
-            <td className={cx(td, 'font-mono')}>{r.day}</td>
+            <td className={cx(td, 'font-mono')}>{dayLabel(r.day)}</td>
             <td className={tdNum}>{money(r.netRevenue)}</td>
             <td className={tdNum}>{money(r.cost)}</td>
             <td className={cx(tdNum, 'font-semibold', r.profit < 0 ? 'text-rose-700' : 'text-emerald-700')}>{money(r.profit)}</td>

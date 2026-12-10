@@ -6,6 +6,7 @@ import { htg, money, usd } from '../../lib/format.ts';
 import { countTotal, HTG_DENOMINATIONS, USD_DENOMINATIONS } from '../../pos/cash-count.ts';
 import { closeCashSession, type SessionSummary, sessionSummary } from '../../pos/operations.ts';
 import { closingTicket } from '../../pos/tickets.ts';
+import { errorText } from '../../lib/error-text.ts';
 import { useApp } from '../../state/app.ts';
 import { TopBar } from '../../ui/TopBar.tsx';
 import { Alert, Button, cx, MoneyInput } from '../../ui/kit.tsx';
@@ -101,7 +102,7 @@ export function CloseSessionScreen() {
       useApp.setState({ session: null });
       void engine?.syncNow();
     } catch (err) {
-      setError((err as Error).message);
+      setError(errorText(err));
     } finally {
       setBusy(false);
     }

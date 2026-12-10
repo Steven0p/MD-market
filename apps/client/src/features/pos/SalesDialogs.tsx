@@ -3,11 +3,12 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import type { LocalSale } from '../../db/local.ts';
 import { useT } from '../../i18n/index.ts';
+import { errorText } from '../../lib/error-text.ts';
 import { formatTime, htg } from '../../lib/format.ts';
 import { cartTotals, getCartSnapshot, itemCount, useCart } from '../../pos/cart.ts';
 import { type Actor, holdCart, listHeld, refundsOf, takeHeld, voidSale } from '../../pos/operations.ts';
 import { paymentLabelKey } from '../../pos/tickets.ts';
-import { useApp } from '../../state/app.ts';
+import { dropMissingCustomer, useApp } from '../../state/app.ts';
 import { Alert, Button, cx, Field, Modal, TextInput } from '../../ui/kit.tsx';
 import { printTicket } from '../../ui/printing.ts';
 import { ApprovalDialog } from './ApprovalDialog.tsx';
@@ -39,6 +40,7 @@ export function HeldDialog({ onClose }: { onClose: () => void }) {
     await holdCurrentCart();
     const entry = await takeHeld(db, id);
     if (entry) useCart.getState().load(entry.cart);
+    dropMissingCustomer();
     onClose();
   };
 
@@ -103,7 +105,7 @@ export function RecentSalesDialog({ onClose }: { onClose: () => void }) {
       void refreshStock();
       void engine?.syncNow();
     } catch (err) {
-      setError((err as Error).message);
+      setError(errorText(err));
     }
   };
 

@@ -1,11 +1,13 @@
 import { can, DEFAULT_SETTINGS, type Settings } from '@mdmarket/shared';
 import { create } from 'zustand';
+import { useLang } from '../i18n/index.ts';
 import { type DeviceConfig, LocalDb, type LocalCustomer, type LocalSession, type LocalUser } from '../db/local.ts';
 import { forgetSealedData, openCustomers, openDevice, openUsers, protectLocalData, sealDevice } from '../db/sealed.ts';
 import { ApiClient } from '../lib/api.ts';
 import { setFileSaver } from '../lib/files.ts';
 import { nativeBridge } from '../lib/native.ts';
 import { DEFAULT_PRINTER, type PrinterConfig } from '../lib/printers.ts';
+import { defaultServerUrl } from '../lib/server-url.ts';
 import { Vault, type VaultInfo } from '../lib/vault.ts';
 import { UserSession } from '../lib/user-session.ts';
 import { listCategories } from '../office/api.ts';
@@ -58,6 +60,10 @@ interface AppState {
   setPrinter(printer: PrinterConfig): Promise<void>;
   /** Saves the device and (re)starts sync. `keepPhase` stays on the current screen (new secret). */
   configureDevice(device: DeviceConfig, options?: { keepPhase?: boolean }): Promise<void>;
+  /** Same register, other server address; throws (and changes nothing) when that server does not know the register. */
+  changeServer(serverUrl: string): Promise<void>;
+  /** This device stops being a register: its local data goes and the first screen comes back. */
+  forgetDevice(): Promise<void>;
   login(user: Pick<LocalUser, 'id' | 'name' | 'role'>, office?: UserSession | null): void;
   lock(): void;
   setOffice(office: UserSession | null): void;
@@ -148,7 +154,7 @@ export const useApp = create<AppState>((set, get) => ({
       if (lost || (stored && !device)) await forgetSealedData(db);
       await protectLocalData(db);
 
-      if (!stored) return set({ phase: 'setup', serverUrl: (await db.getMeta('serverUrl')) ?? '' });
+      if (!stored) return set({ phase: 'setup', serverUrl: (await db.getMeta('serverUrl')) ?? (native ? defaultServerUrl() : '') });
       if (!device) return set({ phase: 'setup', recovery: { serverUrl: stored.serverUrl, deviceId: stored.deviceId, name: stored.name } });
       await get().configureDevice(device);
     })();
@@ -185,6 +191,45 @@ export const useApp = create<AppState>((set, get) => ({
     engine.start();
   },
 
+  async changeServer(serverUrl) {
+    const { device } = get();
+    if (!device) return;
+    const credentials = { deviceId: device.deviceId, secret: device.secret };
+    await new ApiClient(serverUrl).request('POST', '/auth/device-token', { body: credentials });
+    await get().configureDevice({ ...device, serverUrl }, { keepPhase: true });
+  },
+
+  async forgetDevice() {
+    const { engine, device, office } = get();
+    void office?.logout();
+    engine?.stop();
+    const serverUrl = device?.serverUrl ?? '';
+    useCart.getState().clear();
+    await db.transaction('rw', db.tables, async () => {
+      const kept = (await db.meta.toArray()).filter((m) => m.key === 'printer' || m.key === 'vault');
+      for (const table of db.tables) await table.clear();
+      await db.meta.bulkPut(kept);
+      if (serverUrl) await db.setMeta('serverUrl', serverUrl);
+    });
+    set({
+      phase: 'setup',
+      engine: null,
+      device: null,
+      api: new ApiClient(''),
+      user: null,
+      office: null,
+      session: null,
+      users: [],
+      customers: [],
+      balances: new Map(),
+      stock: new Map(),
+      catalogue: buildCatalogue([], []),
+      settings: DEFAULT_SETTINGS,
+      sync: emptySync,
+      serverUrl,
+    });
+  },
+
   login(user, office = null) {
     const actor: Actor = { id: user.id, name: user.name, role: user.role };
     set({ user: actor, office, phase: routeFor(actor, get().session) });
@@ -212,6 +257,7 @@ export const useApp = create<AppState>((set, get) => ({
     await db.setMeta('serverUrl', serverUrl);
     // The defaults do until the next write if the server stops answering right now.
     const basics = await loadOfficeBasics(office).catch(() => null);
+    if (basics) useLang.getState().setDefaultLang(basics.settings.defaultLanguage);
     set({
       api,
       serverUrl,
@@ -278,6 +324,8 @@ export const useApp = create<AppState>((set, get) => ({
       customers: customers.filter((c) => c.active),
       settings: settings ? { ...DEFAULT_SETTINGS, ...settings } : get().settings,
     });
+    if (settings) useLang.getState().setDefaultLang(settings.defaultLanguage);
+    dropMissingCustomer();
     await get().refreshStock();
   },
 
@@ -291,6 +339,12 @@ export const useApp = create<AppState>((set, get) => ({
     set({ phase });
   },
 }));
+
+/** A customer deleted in the office while in this cart (or in a cart put aside) cannot be sold to any more. */
+export function dropMissingCustomer(): void {
+  const { customerId, setCustomer } = useCart.getState();
+  if (customerId && !useApp.getState().customers.some((c) => c.id === customerId)) setCustomer(null);
+}
 
 // Persist the current cart so a crash or a refresh never loses it.
 useCart.subscribe(() => {

@@ -52,6 +52,9 @@ npm run dist:win-zip --prefix apps/desktop # → apps/desktop/out/*-win-x64.zip 
 npm run android                            # build kliyan + cap sync; APK: gade apps/mobile/README.md
 ```
 
+Pou aplikasyon yo louvri ak adrès sèvè magazen an deja ekri, konpile kliyan an ak `VITE_SERVER_URL=https://…` (pa janm
+mete adrès la nan depo a).
+
 Si rezo a pa estab pandan yon build (`getaddrinfo EAI_AGAIN github.com`), electron-builder ka travay san rezo:
 mete `-c.electronDist=<Electron dekonprese>` (egz. yon kopi `apps/desktop/node_modules/electron/dist` san
 `resources/default_app.asar`) epi, pou `.deb` la, `CUSTOM_FPM_PATH=<fpm ki deja nan ~/.cache/electron-builder>`.

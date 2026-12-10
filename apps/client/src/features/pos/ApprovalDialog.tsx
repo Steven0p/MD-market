@@ -1,5 +1,5 @@
 import { can, type Permission } from '@mdmarket/shared';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { LocalUser } from '../../db/local.ts';
 import { useT } from '../../i18n/index.ts';
 import { verifyPin } from '../../lib/pin.ts';
@@ -27,10 +27,14 @@ export function ApprovalDialog({
   const managers = users.filter((u) => u.pinHash && can(u.role, permission));
   const [selected, setSelected] = useState<LocalUser | null>(managers.length === 1 ? managers[0]! : null);
   const [error, setError] = useState<string | null>(null);
+  // The pad checks the PIN by itself at the 4th digit, and again on OK: approve once.
+  const approved = useRef(false);
 
   const tryPin = async (pin: string, final: boolean) => {
     if (!selected) return false;
     if (await verifyPin(pin, selected.pinHash)) {
+      if (approved.current) return true;
+      approved.current = true;
       onApproved({ id: selected.id, name: selected.name, role: selected.role });
       return true;
     }

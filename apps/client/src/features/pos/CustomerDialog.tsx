@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { LocalCustomer } from '../../db/local.ts';
 import { useT } from '../../i18n/index.ts';
+import { errorText } from '../../lib/error-text.ts';
 import { htg, normalize } from '../../lib/format.ts';
 import { useCart } from '../../pos/cart.ts';
 import { createCustomer } from '../../pos/operations.ts';
@@ -39,7 +40,10 @@ export function CustomerDialog({ onClose }: { onClose: () => void }) {
     onClose();
   };
 
+  const busy = useRef(false); // a double click would create the customer twice
   const create = async () => {
+    if (busy.current) return;
+    busy.current = true;
     setError(null);
     try {
       const customer = await createCustomer(db, user, form);
@@ -47,7 +51,9 @@ export function CustomerDialog({ onClose }: { onClose: () => void }) {
       void engine?.syncNow();
       choose(customer.id);
     } catch (err) {
-      setError((err as Error).message);
+      setError(errorText(err));
+    } finally {
+      busy.current = false;
     }
   };
 

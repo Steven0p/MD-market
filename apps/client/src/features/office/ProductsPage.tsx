@@ -384,8 +384,8 @@ function CategoriesDialog({ categories, onChanged, onClose }: { categories: Cate
         }}
       >
         <TextInput autoFocus placeholder={t('office.category.new')} value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
-        <Button type="submit" variant="primary" disabled={busy || !name.trim()}>
-          +
+        <Button type="submit" variant="primary" className="shrink-0" disabled={busy || !name.trim()}>
+          <Icon name="plus" /> {t('office.category.add')}
         </Button>
       </form>
       {error && (

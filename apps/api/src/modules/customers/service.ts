@@ -12,25 +12,24 @@ export async function getBalances(db: DB, customerIds: readonly string[]): Promi
   const balances = new Map<string, number>(customerIds.map((id) => [id, 0]));
   if (customerIds.length === 0) return balances;
   const ids = [...customerIds];
-  const [credit, refunded, paid] = await Promise.all([
-    db
-      .select({ id: sales.customerId, amount: sql<number>`coalesce(sum(${payments.amountBase}), 0)::bigint` })
-      .from(payments)
-      .innerJoin(sales, eq(sales.id, payments.saleId))
-      .where(and(inArray(sales.customerId, ids), eq(sales.status, 'completed'), eq(payments.method, 'credit')))
-      .groupBy(sales.customerId),
-    db
-      .select({ id: sales.customerId, amount: sql<number>`coalesce(sum(${refunds.amount}), 0)::bigint` })
-      .from(refunds)
-      .innerJoin(sales, eq(sales.id, refunds.saleId))
-      .where(and(inArray(sales.customerId, ids), eq(refunds.method, 'credit')))
-      .groupBy(sales.customerId),
-    db
-      .select({ id: customerPayments.customerId, amount: sql<number>`coalesce(sum(${customerPayments.amount}), 0)::bigint` })
-      .from(customerPayments)
-      .where(inArray(customerPayments.customerId, ids))
-      .groupBy(customerPayments.customerId),
-  ]);
+  // One after the other: inside a transaction they share a single connection.
+  const credit = await db
+    .select({ id: sales.customerId, amount: sql<number>`coalesce(sum(${payments.amountBase}), 0)::bigint` })
+    .from(payments)
+    .innerJoin(sales, eq(sales.id, payments.saleId))
+    .where(and(inArray(sales.customerId, ids), eq(sales.status, 'completed'), eq(payments.method, 'credit')))
+    .groupBy(sales.customerId);
+  const refunded = await db
+    .select({ id: sales.customerId, amount: sql<number>`coalesce(sum(${refunds.amount}), 0)::bigint` })
+    .from(refunds)
+    .innerJoin(sales, eq(sales.id, refunds.saleId))
+    .where(and(inArray(sales.customerId, ids), eq(refunds.method, 'credit')))
+    .groupBy(sales.customerId);
+  const paid = await db
+    .select({ id: customerPayments.customerId, amount: sql<number>`coalesce(sum(${customerPayments.amount}), 0)::bigint` })
+    .from(customerPayments)
+    .where(inArray(customerPayments.customerId, ids))
+    .groupBy(customerPayments.customerId);
   for (const r of credit) if (r.id) balances.set(r.id, (balances.get(r.id) ?? 0) + Number(r.amount));
   for (const r of refunded) if (r.id) balances.set(r.id, (balances.get(r.id) ?? 0) - Number(r.amount));
   for (const r of paid) balances.set(r.id, (balances.get(r.id) ?? 0) - Number(r.amount));

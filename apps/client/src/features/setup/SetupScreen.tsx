@@ -1,8 +1,10 @@
 import { DEVICE_PREFIX_RE } from '@mdmarket/shared';
 import { useState } from 'react';
 import { useT } from '../../i18n/index.ts';
-import { ApiClient, ApiError, NetworkError } from '../../lib/api.ts';
+import { ApiClient, NetworkError } from '../../lib/api.ts';
+import { errorText } from '../../lib/error-text.ts';
 import { nativeBridge } from '../../lib/native.ts';
+import { normalizeServerUrl } from '../../lib/server-url.ts';
 import { useApp } from '../../state/app.ts';
 import { BrandLogo, BrandStripe } from '../../ui/Brand.tsx';
 import { LangSwitch } from '../../ui/TopBar.tsx';
@@ -20,7 +22,8 @@ export function SetupScreen() {
   const officeEmail = useApp((s) => s.officeEmail);
   // Vault key lost (SPEC §10.1): same register, same id, a new secret from the admin.
   const recovery = useApp((s) => s.recovery);
-  const [serverUrl, setServerUrl] = useState(recovery?.serverUrl ?? known);
+  const [address, setAddress] = useState(recovery?.serverUrl ?? known);
+  const serverUrl = normalizeServerUrl(address);
   const [mode, setMode] = useState<'office' | 'new' | 'existing'>(recovery ? 'existing' : 'office');
   const [health, setHealth] = useState<'ok' | 'down' | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -29,9 +32,10 @@ export function SetupScreen() {
   const update = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value });
 
   const describe = (err: unknown) =>
-    err instanceof NetworkError ? t('setup.unreachable') : err instanceof ApiError ? err.message : t('common.error');
+    err instanceof NetworkError ? t('setup.unreachable') : errorText(err);
 
   const testConnection = async () => {
+    if (serverUrl === null) return;
     try {
       await new ApiClient(serverUrl).health();
       setHealth('ok');
@@ -41,6 +45,7 @@ export function SetupScreen() {
   };
 
   const submit = async () => {
+    if (serverUrl === null) return;
     setBusy(true);
     setError(null);
     try {
@@ -77,7 +82,8 @@ export function SetupScreen() {
   // Android only talks HTTPS (network_security_config.xml; the page itself is https://localhost).
   const native = nativeBridge();
   const needsServer = native !== null;
-  const serverOk = needsServer ? (native.platform === 'android' ? /^https:\/\/[^\s/]+/ : /^https?:\/\/[^\s/]+/).test(serverUrl) : true;
+  const needsHttps = native?.platform === 'android' && !!serverUrl && !serverUrl.startsWith('https:');
+  const serverOk = serverUrl !== null && !needsHttps && (!needsServer || serverUrl !== '');
   const canSubmit =
     serverOk &&
     (mode === 'office'
@@ -115,23 +121,29 @@ export function SetupScreen() {
               </Alert>
             )}
             {/* On the store's own page the server is already known: one question less to sign in. */}
-            {(needsServer || serverUrl || mode !== 'office') && (
+            {(needsServer || address || mode !== 'office') && (
               <Field label={t('setup.serverUrl')} hint={t(needsServer ? 'setup.serverHintApp' : 'setup.serverHint')}>
                 <div className="flex gap-2 max-sm:flex-col">
                   <TextInput
                     placeholder="https://pos.mdmarket.ht"
-                    value={serverUrl}
+                    inputMode="url"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    value={address}
                     onChange={(e) => {
-                      setServerUrl(e.target.value.trim());
+                      setAddress(e.target.value.trim());
                       setHealth(null);
                     }}
+                    onBlur={() => serverUrl && setAddress(serverUrl)}
                   />
-                  <Button className="shrink-0 whitespace-nowrap" onClick={() => void testConnection()}>
+                  <Button className="shrink-0 whitespace-nowrap" disabled={!serverOk} onClick={() => void testConnection()}>
                     {t('setup.testConnection')}
                   </Button>
                 </div>
               </Field>
             )}
+            {address && serverUrl === null && <Alert tone="warn">{t('setup.badAddress')}</Alert>}
+            {needsHttps && <Alert tone="warn">{t('setup.needsHttps')}</Alert>}
             {health === 'ok' && <Alert tone="ok">{t('setup.connected')}</Alert>}
             {health === 'down' && <Alert>{t('setup.unreachable')}</Alert>}
 

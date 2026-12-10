@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { categories } from '../src/db/schema.ts';
 import { buildSale, createProduct, type ProductFixture, setup, stockOf, type TestEnv, uuid } from './helpers.ts';
 
 let env: TestEnv;
@@ -138,6 +139,24 @@ describe('pull', () => {
     }
     const all = await env.call('GET', '/products', { token: env.tokens.manager, query: { pageSize: 500 } });
     expect(seen.size).toBe(all.body.total);
+  });
+
+  // Needs two connections: PGlite has one.
+  it.skipIf(!process.env.TEST_DATABASE_URL)('keeps its cursor below a row that is not committed yet', async () => {
+    const start = (await pull(0)).body.cursor as number;
+    const slowId = uuid();
+    let during: any;
+    await env.db.transaction(async (tx) => {
+      await tx.insert(categories).values({ id: slowId, name: `Dousman ${slowId}` });
+      // Written after the slow row, committed before it.
+      const fast = await createProduct(env, { name: 'Rapid' });
+      during = (await pull(start)).body;
+      expect(during.changes.products.map((p: any) => p.id)).toContain(fast.id);
+      expect(during.changes.categories.map((c: any) => c.id)).not.toContain(slowId);
+    });
+    const after = await pull(during.cursor);
+    expect(after.body.changes.categories.map((c: any) => c.id)).toContain(slowId);
+    expect((await pull(after.body.cursor)).body.changes).toMatchObject({ products: [], categories: [] });
   });
 });
 

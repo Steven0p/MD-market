@@ -2,6 +2,7 @@ import type { Currency, PaymentMethod } from '@mdmarket/shared';
 import { useEffect, useState } from 'react';
 import type { LocalSale } from '../../db/local.ts';
 import { type MessageKey, useT } from '../../i18n/index.ts';
+import { errorText } from '../../lib/error-text.ts';
 import { htg, money, usd } from '../../lib/format.ts';
 import { cartTotals, discountNeedsApproval, getCartSnapshot, useCart } from '../../pos/cart.ts';
 import { CheckoutError, completeSale, customerBalance } from '../../pos/operations.ts';
@@ -96,7 +97,7 @@ export function PaymentDialog({ onClose, onCompleted }: { onClose: () => void; o
       void autoPrintTicket(buildSaleTicket(sale, ticketCtx));
       onCompleted(sale);
     } catch (err) {
-      setError(err instanceof CheckoutError ? err.message : `${t('common.error')}: ${(err as Error).message}`);
+      setError(err instanceof CheckoutError ? errorText(err) : `${t('common.error')}: ${errorText(err)}`);
       setBusy(false);
     }
   };

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { LocalSale } from '../../db/local.ts';
 import { useT } from '../../i18n/index.ts';
+import { errorText } from '../../lib/error-text.ts';
 import { useApp } from '../../state/app.ts';
 import { Button, cx, Field, TextInput } from '../../ui/kit.tsx';
 import { canShareText, copyText, openWhatsApp, sendFile, shareText, ticketPdf, ticketText } from '../../ui/receipt-share.ts';
@@ -26,7 +27,7 @@ export function ReceiptSend({ sale, ticket }: { sale: LocalSale; ticket: Ticket 
       const ok = await action();
       if (ok) setMessage({ tone: 'ok', text: ok });
     } catch (err) {
-      setMessage({ tone: 'error', text: t('receipt.sendFailed', { error: (err as Error).message }) });
+      setMessage({ tone: 'error', text: t('receipt.sendFailed', { error: errorText(err) }) });
     } finally {
       setBusy(false);
     }

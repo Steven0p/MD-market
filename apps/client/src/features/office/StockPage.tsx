@@ -346,15 +346,45 @@ function InventoryDialog({ id, onClose }: { id: string; onClose: () => void }) {
   );
 }
 
+/**
+ * The count in progress. Counting shelves takes longer than the inactivity lock allows: it waits on this
+ * device until the same person validates it or starts again.
+ */
+const countKey = (userId: string) => `mdmarket.count.${userId}`;
+function loadCount(userId: string): { cells: Record<string, string>; note: string } {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(countKey(userId)) ?? 'null');
+    if (saved && typeof saved === 'object' && 'cells' in saved) {
+      return { cells: saved.cells as Record<string, string>, note: 'note' in saved ? String(saved.note) : '' };
+    }
+  } catch {
+    // unreadable or no storage: start from nothing
+  }
+  return { cells: {}, note: '' };
+}
+function saveCount(userId: string, cells: Record<string, string>, note: string): void {
+  try {
+    if (note || Object.values(cells).some((c) => c !== '')) localStorage.setItem(countKey(userId), JSON.stringify({ cells, note }));
+    else localStorage.removeItem(countKey(userId));
+  } catch {
+    // no storage: the count lives as long as the screen
+  }
+}
+
 /** Physical count (SPEC §6.7): blank = not counted; the server turns differences into adjustments. */
 function CountSheet({ onDone }: { onDone: (inventoryId: string | null) => void }) {
   const t = useT();
   const [categoryId, setCategoryId] = useState('');
   const categories = useRemote(listCategories, []);
-  const rows = useRemote((s) => listAllStock(s, categoryId || undefined), [categoryId]);
-  const [cells, setCells] = useState<Record<string, string>>({});
+  // Every product: the category only filters what is shown, so what was counted in another one still counts.
+  const rows = useRemote((s) => listAllStock(s), []);
+  const userId = useApp((s) => s.user?.id ?? '');
+  const [draft] = useState(() => loadCount(userId));
+  const [cells, setCells] = useState(draft.cells);
   const [filter, setFilter] = useState('');
-  const [note, setNote] = useState('');
+  const [note, setNote] = useState(draft.note);
+  const [resumed, setResumed] = useState(Object.keys(draft.cells).length > 0);
+  useEffect(() => saveCount(userId, cells, note), [userId, cells, note]);
   const [confirming, setConfirming] = useState(false);
   const { run, busy, error } = useMutation();
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
@@ -362,14 +392,18 @@ function CountSheet({ onDone }: { onDone: (inventoryId: string | null) => void }
   const all = rows.data ?? [];
   const visible = useMemo(() => {
     const f = normalize(filter);
-    return f ? all.filter((r) => normalize(`${r.name} ${r.barcode ?? ''} ${r.sku ?? ''}`).includes(f)) : all;
-  }, [all, filter]);
+    return all.filter(
+      (r) => (!categoryId || r.categoryId === categoryId) && (!f || normalize(`${r.name} ${r.barcode ?? ''} ${r.sku ?? ''}`).includes(f)),
+    );
+  }, [all, filter, categoryId]);
   const plan = planInventory(all, cells);
 
   const submit = async () => {
     const id = newId();
     const res = await run((s) => createInventory(s, { id, note: emptyToNull(note), counts: plan.counts }), { affectsRegister: true });
-    if (res) onDone(id);
+    if (!res) return;
+    saveCount(userId, {}, '');
+    onDone(id);
   };
 
   return (
@@ -390,6 +424,25 @@ function CountSheet({ onDone }: { onDone: (inventoryId: string | null) => void }
       </Toolbar>
       <Alert tone="info">{t('office.inventory.hint')}</Alert>
       <div className="my-3" />
+      {resumed && (
+        <div className="mb-3">
+          <Alert tone="warn">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="flex-1">{t('office.inventory.resumed')}</span>
+              <Button
+                size="sm"
+                onClick={() => {
+                  setCells({});
+                  setNote('');
+                  setResumed(false);
+                }}
+              >
+                {t('office.inventory.restart')}
+              </Button>
+            </div>
+          </Alert>
+        </div>
+      )}
       <ErrorBox error={rows.error} onRetry={rows.reload} />
       <DataTable
         loading={rows.loading}

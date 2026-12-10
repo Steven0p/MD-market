@@ -1,11 +1,11 @@
 import { can, type PaymentMethod } from '@mdmarket/shared';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { LocalRefund } from '../../db/local.ts';
 import { useT } from '../../i18n/index.ts';
+import { errorText } from '../../lib/error-text.ts';
 import { formatDateTime, htg, money } from '../../lib/format.ts';
 import {
   type Actor,
-  CheckoutError,
   createRefund,
   findSaleForRefund,
   planRefund,
@@ -56,7 +56,7 @@ export function RefundDialog({ initialNumber, onClose }: { initialNumber?: strin
       setQty({});
       setMethod('cash');
     } catch (err) {
-      setError((err as Error).message);
+      setError(errorText(err));
     } finally {
       setSearching(false);
     }
@@ -73,8 +73,11 @@ export function RefundDialog({ initialNumber, onClose }: { initialNumber?: strin
   const canSubmit =
     !!sale && sale.status === 'completed' && !!plan && plan.lines.length > 0 && plan.exceeded.length === 0 && reason.trim().length >= 3;
 
+  // A second click before the first one is done would hand the money back twice.
+  const running = useRef(false);
   const run = async (approver: Actor) => {
-    if (!sale) return;
+    if (!sale || running.current) return;
+    running.current = true;
     setApproving(false);
     setError(null);
     try {
@@ -84,7 +87,9 @@ export function RefundDialog({ initialNumber, onClose }: { initialNumber?: strin
       void engine?.syncNow();
       void autoPrintTicket(refundTicket(refund, ticketCtx));
     } catch (err) {
-      setError(err instanceof CheckoutError ? err.message : (err as Error).message);
+      setError(errorText(err));
+    } finally {
+      running.current = false;
     }
   };
 

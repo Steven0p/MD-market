@@ -17,8 +17,9 @@ export function SyncBadge() {
   const settings = useApp((s) => s.settings);
   const [showIssues, setShowIssues] = useState(false);
 
-  const tone = !sync.online ? 'bg-rose-100 text-rose-800' : sync.conflicts ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-800';
-  const dot = !sync.online ? 'bg-rose-500' : sync.conflicts ? 'bg-amber-500' : 'bg-emerald-500';
+  const broken = !sync.online || sync.lastError !== null;
+  const tone = broken ? 'bg-rose-100 text-rose-800' : sync.conflicts ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-800';
+  const dot = broken ? 'bg-rose-500' : sync.conflicts ? 'bg-amber-500' : 'bg-emerald-500';
   const title = t('sync.lastSync', {
     time: sync.lastSyncAt ? formatTime(sync.lastSyncAt, settings.timezone) : t('sync.never'),
   });
@@ -28,13 +29,16 @@ export function SyncBadge() {
       <button
         type="button"
         title={title}
-        onClick={() => (sync.conflicts ? setShowIssues(true) : void engine?.syncNow())}
+        onClick={() => {
+          if (broken || sync.conflicts) setShowIssues(true);
+          void engine?.syncNow({ force: true });
+        }}
         className={cx('flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium pointer-coarse:min-h-11 pointer-coarse:min-w-11 justify-center', tone)}
       >
         <span className={cx('h-2.5 w-2.5 rounded-full', dot, sync.syncing && 'animate-pulse')} />
         {/* Phones: the green dot says enough; a problem is always spelled out. */}
-        <span className={cx(sync.online && 'max-sm:sr-only')}>
-          {sync.syncing ? t('sync.syncing') : sync.online ? t('sync.online') : t('sync.offline')}
+        <span className={cx(!broken && 'max-sm:sr-only')}>
+          {sync.syncing && !broken ? t('sync.syncing') : !sync.online ? t('sync.offline') : sync.lastError ? t('sync.problem') : t('sync.online')}
         </span>
         {sync.pending > 0 && <span className="rounded-full bg-white/70 px-2 text-xs">{t('sync.pending', { n: sync.pending })}</span>}
         {sync.conflicts > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-amber-500 px-2 text-xs text-white"><Icon name="triangle-exclamation" /> {sync.conflicts}</span>}

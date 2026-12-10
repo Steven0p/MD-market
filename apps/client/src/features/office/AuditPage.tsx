@@ -1,7 +1,8 @@
 import { Fragment, useState } from 'react';
 import { type MessageKey, useT } from '../../i18n/index.ts';
-import { formatDateTime, money } from '../../lib/format.ts';
-import { type AuditEntry, type DateRange, listAudit } from '../../office/api.ts';
+import { formatDateTime } from '../../lib/format.ts';
+import { type DateRange, listAudit } from '../../office/api.ts';
+import { describeEntry } from '../../office/audit-text.ts';
 import { useRemote } from '../../office/hooks.ts';
 import { presetRange } from '../../office/logic.ts';
 import { Badge, DataTable, DateRangeBar, ErrorBox, Pager, PageHeader, Select, td, Toolbar } from '../../office/ui.tsx';
@@ -79,17 +80,6 @@ const TONE: Record<string, 'red' | 'amber' | 'blue'> = {
   'device.delete': 'red',
 };
 
-/** Keys whose values are amounts in cents. */
-const MONEY_KEYS = new Set(['amount', 'total', 'discount', 'subtotal', 'balance', 'creditLimit', 'from', 'to', 'soldAt', 'catalogue']);
-
-function summarize(detail: AuditEntry['detail']): string {
-  if (!detail) return '';
-  return Object.entries(detail)
-    .filter(([, v]) => v !== null && v !== undefined && typeof v !== 'object')
-    .map(([k, v]) => `${k}: ${typeof v === 'number' && MONEY_KEYS.has(k) ? money(v) : String(v)}`)
-    .join(' · ');
-}
-
 export function AuditPage() {
   const t = useT();
   const timezone = useApp((s) => s.settings.timezone);
@@ -155,7 +145,7 @@ export function AuditPage() {
                 <Badge tone={TONE[e.action] ?? 'slate'}>{actionLabel(e.action)}</Badge>
               </td>
               <td className={td}>{e.userName ?? <span className="text-slate-400">{t('office.audit.system')}</span>}</td>
-              <td className={cx(td, 'max-w-md truncate text-sm text-slate-600')}>{summarize(e.detail)}</td>
+              <td className={cx(td, 'max-w-md truncate text-sm text-slate-600')}>{describeEntry(e, t)}</td>
             </tr>
             {open === e.id && (
               <tr className="bg-slate-50">

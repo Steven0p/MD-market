@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { parseMoney } from '../src/lib/format.ts';
+import { normalizeServerUrl } from '../src/lib/server-url.ts';
 import { countTotal, HTG_DENOMINATIONS } from '../src/pos/cash-count.ts';
-import { addProduct, cartTotals, discountNeedsApproval, emptyCart, itemCount, removeLine, setLineQty } from '../src/pos/cart.ts';
+import { addProduct, cartTotals, discountNeedsApproval, emptyCart, itemCount, removeLine, setLineQty, useCart } from '../src/pos/cart.ts';
 import { buildCatalogue } from '../src/pos/catalogue.ts';
 import { htgToUsd, makePayment, quickCashAmounts, summarizePayments, usdQuickAmounts } from '../src/pos/payment.ts';
 import { product } from './fixtures.ts';
@@ -41,6 +42,29 @@ describe('cart', () => {
     cart = { ...second.cart, cartDiscount: 14_000 };
     cart = removeLine(cart, second.lineId);
     expect(cart.cartDiscount).toBe(11_000);
+  });
+
+  it('keeps the cart discount within what is left when a quantity drops', () => {
+    const added = addProduct(emptyCart(), diri, 3);
+    const cart = setLineQty({ ...added.cart, cartDiscount: 30_000 }, added.lineId, 1);
+    expect(cart.cartDiscount).toBe(11_000);
+  });
+
+  it("drops a manager's approval with the discount it was given for", () => {
+    const { add, setCartDiscount, setLineDiscount, setApproval, clear } = useCart.getState();
+    const approvedBy = () => useCart.getState().discountApprovedBy;
+    clear();
+    add(diri);
+    const line = useCart.getState().lines[0]!.id;
+    setCartDiscount(5_000);
+    setApproval('manager');
+    setLineDiscount(line, 1_000);
+    expect(approvedBy()).toBe('manager');
+    setCartDiscount(0);
+    expect(approvedBy()).toBe('manager'); // the line is still discounted
+    setLineDiscount(line, 0);
+    expect(approvedBy()).toBeNull();
+    clear();
   });
 
   it('computes TCA included in the price', () => {
@@ -122,4 +146,22 @@ describe('catalogue', () => {
     expect(catalogue.search('', { categoryId: 'c2' }).map((p) => p.id)).toEqual([lwil.id]);
     expect(catalogue.quickKeys.map((p) => p.id)).toEqual([lwil.id]);
   });
+});
+
+describe('server address', () => {
+  it.each([
+    ['', ''],
+    ['  pos.magazen.ht ', 'https://pos.magazen.ht'],
+    ['https://pos.magazen.ht/', 'https://pos.magazen.ht'],
+    ['HTTPS://pos.magazen.ht/api/v1?x=1', 'https://pos.magazen.ht'],
+    ['http://pos.magazen.ht', 'http://pos.magazen.ht'],
+    ['192.168.1.10:3000', 'http://192.168.1.10:3000'],
+    ['localhost:3000', 'http://localhost:3000'],
+    ['10.0.0.5', 'http://10.0.0.5'],
+    ['172.20.0.1', 'http://172.20.0.1'],
+    ['172.32.0.1', 'https://172.32.0.1'],
+  ])('%j → %j', (typed, url) => expect(normalizeServerUrl(typed)).toBe(url));
+
+  it.each(['magazen', 'https://', 'pos magazen.ht', 'ftp://pos.magazen.ht', 'kesye@pos.magazen.ht'])('refuses %j', (typed) =>
+    expect(normalizeServerUrl(typed)).toBeNull());
 });

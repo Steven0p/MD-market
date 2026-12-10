@@ -2,7 +2,7 @@ import { can } from '@mdmarket/shared';
 import { useEffect, useRef, useState } from 'react';
 import { useT } from '../../i18n/index.ts';
 import { UserSession } from '../../lib/user-session.ts';
-import { errorText } from '../../office/hooks.ts';
+import { errorText } from '../../lib/error-text.ts';
 import { type SectionId, sectionsFor } from '../../office/sections.ts';
 import { OfficeNav, type OfficeTarget } from './nav.tsx';
 import { useApp } from '../../state/app.ts';
