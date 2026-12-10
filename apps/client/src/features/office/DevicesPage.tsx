@@ -7,6 +7,7 @@ import { useMutation, useRemote } from '../../office/hooks.ts';
 import { changedFields } from '../../office/logic.ts';
 import { Badge, Checkbox, DataTable, ErrorBox, PageHeader, td, Toolbar } from '../../office/ui.tsx';
 import { storeLabel } from '../../lib/vault.ts';
+import { finePointer } from '../../lib/pointer.ts';
 import { useApp } from '../../state/app.ts';
 import { Alert, Button, cx, Field, Modal, TextInput } from '../../ui/kit.tsx';
 import { Icon } from '../../ui/Icon.tsx';
@@ -36,11 +37,13 @@ export function DevicesPage() {
         <p className="text-sm text-slate-500">{t('office.device.inactiveHint')}</p>
       </Toolbar>
       {vault && (
-        <Alert tone={vault.strong ? 'ok' : 'warn'}>
-          <span data-testid="vault-info">
-            {t(vault.strong ? 'office.device.vaultStrong' : 'office.device.vaultWeak', { store: storeLabel(vault.store) })}
-          </span>
-        </Alert>
+        <div className="mb-3">
+          <Alert tone={vault.strong ? 'ok' : 'warn'}>
+            <span data-testid="vault-info">
+              {t(vault.strong ? 'office.device.vaultStrong' : 'office.device.vaultWeak', { store: storeLabel(vault.store) })}
+            </span>
+          </Alert>
+        </div>
       )}
       <ErrorBox error={devices.error} onRetry={devices.reload} />
       <DataTable
@@ -152,7 +155,7 @@ function DeviceDialog({
         }}
       >
         <Field label={`${t('office.device.name')} *`}>
-          <TextInput autoFocus value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
+          <TextInput autoFocus={finePointer()} value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
         </Field>
         <Field label={`${t('office.device.prefix')} *`} hint={t('office.device.prefixHint')}>
           <TextInput className="font-mono uppercase" value={prefix} maxLength={6} onChange={(e) => setPrefix(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} />

@@ -82,6 +82,9 @@ export const fr: Record<MessageKey, string> = {
   'session.closedBy': 'Fermée par',
   'session.signature': 'Signature caissier / gérant',
 
+  'nav.menu': 'Menu',
+  'pos.viewCart': 'Voir le panier',
+  'pos.backToProducts': 'Retour aux produits',
   'pos.searchPlaceholder': 'Scanner ou chercher un produit (F2)',
   'pos.notFound': 'Aucun produit pour « {q} »',
   'pos.quickKeys': 'Touches rapides',

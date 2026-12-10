@@ -73,14 +73,15 @@ export function LoginScreen() {
   return (
     <div className="flex h-full flex-col bg-slate-100">
       <TopBar />
-      <main className="flex flex-1 items-center justify-center overflow-auto p-6">
-        <div className="w-full max-w-3xl overflow-hidden rounded-2xl bg-white shadow-xl">
+      <main className="flex flex-1 overflow-auto p-3 sm:p-6">
+        <div className="m-auto w-full max-w-3xl overflow-hidden rounded-2xl bg-white shadow-xl">
           <BrandStripe />
-          <div className="p-8">
-            <BrandLogo className="mx-auto mb-4 h-28 w-28" />
+          <div className="p-4 sm:p-8 short:p-4">
+            {/* Little room: the PIN pad matters more than the logo (which is in the top bar too). */}
+            <BrandLogo className={cx('mx-auto mb-4 h-24 w-24 sm:h-28 sm:w-28 short:hidden', mode === 'pin' && selected && 'max-sm:hidden')} />
             {mode === 'pin' && !selected && (
               <>
-                <h1 className="mb-6 text-2xl font-bold text-slate-900">{t('login.title')}</h1>
+                <h1 className="mb-4 text-xl font-bold text-slate-900 sm:mb-6 sm:text-2xl">{t('login.title')}</h1>
                 {sellers.length === 0 ? (
                   <Alert tone={sync.syncing ? 'info' : 'warn'}>{sync.syncing ? t('setup.syncing') : t('login.noUsers')}</Alert>
                 ) : (
@@ -93,12 +94,12 @@ export function LoginScreen() {
                           setSelected(u);
                           setPinError(null);
                         }}
-                        className="flex flex-col items-center gap-2 rounded-2xl border border-slate-200 p-5 hover:border-brand-400 hover:bg-brand-50"
+                        className="flex flex-col items-center gap-2 rounded-2xl border border-slate-200 p-3 hover:border-brand-400 sm:p-5 hover:bg-brand-50"
                       >
                         <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-700 text-xl font-bold text-white">
                           {u.name.slice(0, 1).toUpperCase()}
                         </span>
-                        <span className="font-semibold text-slate-900">{u.name}</span>
+                        <span className="max-w-full break-words text-center font-semibold text-slate-900">{u.name}</span>
                         <span className={cx('rounded-full px-2 text-xs font-medium', roleColor[u.role])}>{t(`role.${u.role}`)}</span>
                       </button>
                     ))}
@@ -109,12 +110,12 @@ export function LoginScreen() {
 
             {mode === 'pin' && selected && (
               <>
-                <div className="mb-4 flex items-center justify-between">
-                  <Button variant="ghost" onClick={() => setSelected(null)}>
+                <div className="mb-4 flex items-center justify-between gap-2 short:mb-1">
+                  <Button variant="ghost" className="max-sm:px-2" onClick={() => setSelected(null)}>
                     <Icon name="arrow-left" /> {t('common.back')}
                   </Button>
-                  <div className="text-right">
-                    <div className="text-xl font-bold">{selected.name}</div>
+                  <div className="min-w-0 text-right">
+                    <div className="break-words text-lg font-bold sm:text-xl">{selected.name}</div>
                     <div className="text-sm text-slate-500">{t('login.enterPin')}</div>
                   </div>
                 </div>
@@ -149,7 +150,7 @@ export function LoginScreen() {
               </form>
             )}
 
-            <div className="mt-6 text-center">
+            <div className="mt-6 text-center short:mt-2">
               <Button variant="ghost" size="sm" onClick={() => setMode(mode === 'pin' ? 'password' : 'pin')}>
                 {mode === 'pin' ? t('login.withPassword') : t('login.withPin')}
               </Button>

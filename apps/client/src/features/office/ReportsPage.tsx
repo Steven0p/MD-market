@@ -197,7 +197,7 @@ function DailyReport({ range }: { range: DateRange }) {
             <td className={cx(td, 'font-mono')}>{r.day}</td>
             <td className={tdNum}>{r.salesCount}</td>
             <td className={tdNum}>{money(r.total)}</td>
-            <td className="w-1/4 px-3">
+            <td className="card-skip w-1/4 px-3">
               <div className="h-2.5 rounded-full bg-brand-500" style={{ width: `${(r.total / max) * 100}%` }} />
             </td>
             <td className={tdNum}>{money(r.discount)}</td>
@@ -284,6 +284,7 @@ function ProductReport({ range }: { range: DateRange }) {
         />
       </Toolbar>
       <DataTable
+        titleColumn={1}
         loading={report.loading}
         empty={rows.length === 0}
         columns={[
@@ -297,7 +298,7 @@ function ProductReport({ range }: { range: DateRange }) {
       >
         {rows.map((r, i) => (
           <tr key={r.productId}>
-            <td className={cx(td, 'text-slate-400')}>{i + 1}</td>
+            <td className={cx(td, 'card-skip text-slate-400')}>{i + 1}</td>
             <td className={cx(td, 'font-semibold')}>{r.name}</td>
             <td className={tdNum}>{r.netQty}</td>
             <td className={tdNum}>{money(r.netRevenue)}</td>

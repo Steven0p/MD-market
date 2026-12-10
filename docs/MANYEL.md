@@ -35,6 +35,16 @@ Ba ki anlè ekran an toujou montre:
 - eta rezo a: **Sou entènèt** (vèt), **San rezo**, oswa kantite operasyon ki **ap tann** pou monte sou sèvè a;
 - bouton **Enprimant**, **Jesyon** (manadjè ak pwopriyetè), **Bloke**, ak chanjman lang lan.
 
+### Sou telefòn ak ti ekran
+
+Sistèm nan adapte poukont li ak gwosè ekran an. Sou yon telefòn oswa yon ti tablèt:
+
+- bouton ki anlè yo rete nan **Meni** an (twa ba yo, anlè adwat). Nan ba a, yon pwen vèt vle di **Sou entènèt**;
+- sou kès la, ou wè pwodwi yo, ak total la anba ekran an. Peze **Wè panye a** pou chanje kantite, mete yon rabè
+  oswa retire yon atik. **Retounen nan pwodwi yo** mennen w tounen. **Peye** toujou anba a;
+- nan Jesyon, seksyon yo sou yon liy anlè: glise l ak dwèt ou pou wè rès yo. Chak liy tablo a parèt tankou yon
+  ti kat.
+
 ### Kès la mache menm san entènèt
 
 Chak vant sove sou aparèy la anvan tout bagay. Si entènèt la koupe, kontinye vann nòmalman: ba anlè a ap

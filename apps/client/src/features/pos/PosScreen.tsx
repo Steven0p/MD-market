@@ -1,7 +1,9 @@
 import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import type { LocalProduct, LocalSale } from '../../db/local.ts';
 import { useT } from '../../i18n/index.ts';
 import { htg, money, usd } from '../../lib/format.ts';
+import { finePointer } from '../../lib/pointer.ts';
 import { cartTotals, itemCount, useCart } from '../../pos/cart.ts';
 import { htgToUsd } from '../../pos/payment.ts';
 import { useApp } from '../../state/app.ts';
@@ -33,8 +35,6 @@ function parseScan(input: string): { qty: number; code: string } {
 
 const isTypingTarget = (el: EventTarget | null) =>
   el instanceof HTMLElement && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
-// Tablets: do not pop the on-screen keyboard after every tap.
-const finePointer = () => globalThis.matchMedia?.('(pointer: fine)').matches ?? true;
 
 export function PosScreen() {
   const t = useT();
@@ -52,6 +52,8 @@ export function PosScreen() {
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [dialog, setDialog] = useState<Dialog | null>(null);
+  // Phones show one pane at a time: the catalogue (with the total at the bottom) or the cart.
+  const [cartOpen, setCartOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
 
   const results = useMemo(() => {
@@ -67,6 +69,10 @@ export function PosScreen() {
   useEffect(() => {
     if (!dialog) focusSearch();
   }, [dialog]);
+
+  // Small screens show a few lines of the cart: keep the one just scanned in view.
+  const selectedRef = useRef<HTMLLIElement>(null);
+  useEffect(() => selectedRef.current?.scrollIntoView({ block: 'nearest' }), [cart.selectedId, cart.lines, cartOpen]);
 
   useEffect(() => {
     if (!notice) return;
@@ -99,6 +105,7 @@ export function PosScreen() {
     if (cart.lines.length > 0 && totals.total > 0) setDialog({ kind: 'pay' });
   };
   const hold = () => {
+    setCartOpen(false);
     void holdCurrentCart();
   };
 
@@ -137,7 +144,9 @@ export function PosScreen() {
         e.preventDefault();
         setQty(selected.id, selected.qty + (e.key === '+' ? 1 : -1));
       } else if (!isTypingTarget(e.target) && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        // A scanner (or a key) typed while focus was elsewhere: send it to the search box.
+        // A scanner (or a key) typed while focus was elsewhere: send it to the search box. It must be
+        // on screen before this key arrives in it (phones: the cart may be covering it).
+        if (!searchRef.current?.offsetParent) flushSync(() => setCartOpen(false));
         searchRef.current?.focus();
       }
     };
@@ -160,7 +169,7 @@ export function PosScreen() {
         <PrinterButton />
         <OfficeButton />
         <Button size="sm" variant="ghost" onClick={() => setDialog({ kind: 'recent' })}>
-          {t('pos.recentSales')}
+          <Icon name="receipt" className="lg:hidden" /> {t('pos.recentSales')}
         </Button>
         <Button size="sm" variant="ghost" onClick={() => setDialog({ kind: 'refund' })}>
           <Icon name="rotate-left" /> {t('refund.open')}
@@ -172,7 +181,7 @@ export function PosScreen() {
           title={cart.lines.length > 0 ? t('pos.closeNeedsEmptyCart') : undefined}
           onClick={() => goto('close-session')}
         >
-          {t('pos.closeSession')}
+          <Icon name="cash-register" className="lg:hidden" /> {t('pos.closeSession')}
         </Button>
         <Button size="sm" variant="ghost" onClick={lock}>
           <Icon name="lock" /> {t('pos.lock')}
@@ -181,12 +190,13 @@ export function PosScreen() {
 
       <div className="flex min-h-0 flex-1">
         {/* ------------------------------------------------ catalogue */}
-        <section className="flex min-w-0 flex-1 flex-col gap-3 p-3">
+        <section className={cx('min-w-0 flex-1 flex-col gap-2 p-2 sm:gap-3 sm:p-3 short:gap-2 short:p-2 split:flex', cartOpen ? 'hidden' : 'flex')}>
           <div className="relative">
             <input
               ref={searchRef}
               data-testid="pos-search"
-              className="h-14 w-full rounded-2xl border-2 border-slate-300 bg-white px-4 text-xl outline-none focus:border-brand-500"
+              className="h-12 w-full rounded-2xl border-2 border-slate-300 bg-white px-4 text-lg outline-none focus:border-brand-500 lg:h-14 lg:text-xl short:h-10"
+              enterKeyHint="search"
               placeholder={t('pos.searchPlaceholder')}
               value={query}
               autoComplete="off"
@@ -200,14 +210,14 @@ export function PosScreen() {
           </div>
 
           {catalogue.categories.length > 0 && (
-            <div className="flex gap-2 overflow-x-auto pb-1">
+            <div className="flex shrink-0 gap-2 overflow-x-auto pb-1">
               {[{ id: null, name: query ? t('pos.allProducts') : t('pos.quickKeys') }, ...catalogue.categories].map((c) => (
                 <button
                   key={c.id ?? 'all'}
                   type="button"
                   onClick={() => setCategoryId(c.id)}
                   className={cx(
-                    'shrink-0 rounded-full px-4 py-2 text-sm font-semibold',
+                    'shrink-0 rounded-full px-4 py-2 text-sm font-semibold pointer-coarse:min-h-11 short:min-h-9 short:py-1',
                     categoryId === c.id ? 'bg-brand-800 text-white' : 'bg-white text-slate-700 hover:bg-slate-200',
                   )}
                 >
@@ -217,7 +227,7 @@ export function PosScreen() {
             </div>
           )}
 
-          <div className="grid flex-1 auto-rows-min grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-2 overflow-y-auto pb-2">
+          <div className="grid flex-1 auto-rows-min grid-cols-[repeat(auto-fill,minmax(8.25rem,1fr))] gap-2 overflow-y-auto overscroll-contain pb-2 lg:grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))]">
             {results.map((p) => {
               const qty = stock.get(p.id);
               return (
@@ -225,10 +235,10 @@ export function PosScreen() {
                   key={p.id}
                   type="button"
                   onClick={() => addProduct(p)}
-                  className="flex min-h-24 flex-col justify-between rounded-2xl border border-slate-200 bg-white p-3 text-left shadow-sm hover:border-brand-400 active:scale-[0.98]"
+                  className="flex min-h-24 min-w-0 flex-col justify-between rounded-2xl border border-slate-200 bg-white p-3 text-left shadow-sm hover:border-brand-400 active:scale-[0.98]"
                 >
-                  <span className="line-clamp-2 font-semibold leading-tight text-slate-900">{p.name}</span>
-                  <span className="mt-2 flex items-end justify-between gap-1">
+                  <span className="line-clamp-2 break-words font-semibold leading-snug text-slate-900">{p.name}</span>
+                  <span className="mt-2 flex flex-wrap items-baseline justify-between gap-x-1">
                     <span className="font-mono text-lg font-bold text-brand-700">{money(p.salePrice)}</span>
                     {qty !== undefined && (
                       <span className={cx('text-xs', qty <= 0 ? 'font-semibold text-rose-600' : qty <= p.minStock ? 'text-amber-600' : 'text-slate-400')}>
@@ -240,28 +250,38 @@ export function PosScreen() {
               );
             })}
           </div>
-          <div className="hidden text-center text-xs text-slate-400 lg:block">{t('pos.shortcuts')}</div>
+          <div className="hidden text-center text-xs text-slate-400 lg:block pointer-coarse:hidden short:hidden">{t('pos.shortcuts')}</div>
         </section>
 
         {/* ------------------------------------------------ cart */}
-        <aside className="flex w-[26rem] shrink-0 flex-col border-l border-slate-200 bg-white">
+        <aside
+          className={cx(
+            'w-full shrink-0 flex-col bg-white split:flex split:w-80 split:border-l split:border-slate-200 lg:split:w-[22rem] xl:split:w-[26rem] short:overflow-y-auto',
+            cartOpen ? 'flex' : 'hidden',
+          )}
+        >
+          <div className="flex shrink-0 items-center border-b border-slate-200 split:hidden">
+            <Button variant="ghost" className="rounded-none text-brand-700" onClick={() => setCartOpen(false)}>
+              <Icon name="arrow-left" /> {t('pos.backToProducts')}
+            </Button>
+          </div>
           <button
             type="button"
             onClick={() => setDialog({ kind: 'customer' })}
-            className="flex items-center gap-2 border-b border-slate-200 px-4 py-3 text-left hover:bg-slate-50"
+            className="flex shrink-0 items-center gap-2 border-b border-slate-200 px-4 py-3 text-left hover:bg-slate-50 short:py-2"
           >
             <span className="text-sm text-slate-500">{t('pos.customer')}:</span>
             <span className="flex-1 truncate font-semibold">{customer?.name ?? t('pos.walkIn')}</span>
             <span className="text-slate-400">›</span>
           </button>
 
-          <ul className="min-h-0 flex-1 overflow-y-auto" data-testid="cart-lines">
-            {cart.lines.length === 0 && <li className="p-8 text-center text-slate-400">{t('pos.emptyCart')}</li>}
+          <ul className="min-h-0 flex-1 overflow-y-auto overscroll-contain short:flex-none short:overflow-visible" data-testid="cart-lines">
+            {cart.lines.length === 0 && <li className="p-8 text-center text-slate-400 short:p-4">{t('pos.emptyCart')}</li>}
             {cart.lines.map((line) => {
               const selected = line.id === cart.selectedId;
               const amount = line.unitPrice * line.qty - line.discount;
               return (
-                <li key={line.id} className={cx('border-b border-slate-100', selected && 'bg-brand-50')}>
+                <li key={line.id} ref={selected ? selectedRef : undefined} className={cx('border-b border-slate-100 short:scroll-mb-16', selected && 'bg-brand-50')}>
                   <button type="button" className="flex w-full items-start gap-2 px-4 py-2.5 text-left" onClick={() => cart.select(line.id)}>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{line.name}</span>
@@ -273,18 +293,18 @@ export function PosScreen() {
                     <span className="font-mono font-semibold">{money(amount)}</span>
                   </button>
                   {selected && (
-                    <div className="flex items-center gap-2 px-4 pb-3">
-                      <Button size="sm" aria-label="-" onClick={() => cart.setQty(line.id, line.qty - 1)}>
+                    <div className="flex flex-wrap items-center gap-1 px-4 pb-3 [&>button]:px-2 xl:gap-2">
+                      <Button size="sm" aria-label="-" className="min-w-10 pointer-coarse:min-w-11" onClick={() => cart.setQty(line.id, line.qty - 1)}>
                         −
                       </Button>
                       <button
                         type="button"
-                        className="h-9 min-w-12 rounded-lg border border-slate-300 bg-white px-2 font-mono font-semibold"
+                        className="h-9 min-w-12 rounded-lg border border-slate-300 bg-white px-2 font-mono font-semibold pointer-coarse:h-11"
                         onClick={() => setDialog({ kind: 'qty', lineId: line.id })}
                       >
                         {line.qty}
                       </button>
-                      <Button size="sm" aria-label="+" onClick={() => cart.setQty(line.id, line.qty + 1)}>
+                      <Button size="sm" aria-label="+" className="min-w-10 pointer-coarse:min-w-11" onClick={() => cart.setQty(line.id, line.qty + 1)}>
                         +
                       </Button>
                       <Button size="sm" variant="ghost" onClick={() => setDialog({ kind: 'discount', lineId: line.id })}>
@@ -300,7 +320,7 @@ export function PosScreen() {
             })}
           </ul>
 
-          <dl className="space-y-1 border-t border-slate-200 px-4 py-3 text-sm">
+          <dl className="shrink-0 space-y-1 border-t border-slate-200 px-4 py-3 text-sm short:mt-auto short:space-y-0 short:py-2">
             <div className="flex justify-between">
               <dt>
                 {t('pos.subtotal')} · {t('pos.items', { n: itemCount(cart) })}
@@ -317,9 +337,9 @@ export function PosScreen() {
               <dt>{settings.pricesIncludeTax ? t('pos.taxIncluded') : t('pos.tax')}</dt>
               <dd className="font-mono">{money(totals.tax)}</dd>
             </div>
-            <div className="flex items-baseline justify-between pt-1">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-2 pt-1">
               <dt className="text-lg font-bold">{t('pos.total')}</dt>
-              <dd className="font-mono text-3xl font-bold" data-testid="cart-total">
+              <dd className="ml-auto font-mono text-2xl font-bold xl:text-3xl" data-testid="cart-total">
                 {htg(totals.total)}
               </dd>
             </div>
@@ -328,26 +348,60 @@ export function PosScreen() {
             )}
           </dl>
 
-          <div className="grid grid-cols-3 gap-2 px-4 pb-2">
+          <div className="grid shrink-0 grid-cols-3 gap-2 px-4 pb-2 [&>button]:h-11 [&>button]:px-1 [&>button]:leading-tight max-[22rem]:[&>button]:text-xs">
             <Button size="sm" disabled={cart.lines.length === 0} onClick={() => setDialog({ kind: 'discount', lineId: null })}>
               % {t('pos.cartDiscount')}
             </Button>
             <Button size="sm" disabled={cart.lines.length === 0} onClick={hold}>
-              {t('pos.hold')} <kbd className="text-xs opacity-60">F9</kbd>
+              {t('pos.hold')} <kbd className="text-xs opacity-60 max-xl:hidden pointer-coarse:hidden">F9</kbd>
             </Button>
             <Button size="sm" onClick={() => setDialog({ kind: 'held' })}>
-              {t('pos.held')} <kbd className="text-xs opacity-60">F10</kbd>
+              {t('pos.held')} <kbd className="text-xs opacity-60 max-xl:hidden pointer-coarse:hidden">F10</kbd>
             </Button>
           </div>
-          <div className="px-4 pb-4">
-            <Button variant="pay" size="lg" className="w-full" disabled={cart.lines.length === 0 || totals.total <= 0} onClick={pay}>
-              {t('pos.pay')} · {htg(totals.total)} <kbd className="text-sm opacity-70">F8</kbd>
+          <div className="shrink-0 bg-white px-4 pb-4 short:sticky short:bottom-0 short:pb-2">
+            <Button variant="pay" size="lg" className="w-full px-2 max-xl:text-lg short:h-12" disabled={cart.lines.length === 0 || totals.total <= 0} onClick={pay}>
+              {t('pos.pay')} · {htg(totals.total)} <kbd className="text-sm opacity-70 max-lg:hidden pointer-coarse:hidden">F8</kbd>
             </Button>
           </div>
         </aside>
       </div>
 
-      {dialog?.kind === 'pay' && <PaymentDialog onClose={() => setDialog(null)} onCompleted={(sale) => setDialog({ kind: 'receipt', sale })} />}
+      {/* ------------------------------------------------ phones: what is in the cart, and pay */}
+      {!cartOpen && (
+        <div className="flex shrink-0 items-center gap-2 border-t border-slate-200 bg-white p-2 short:py-1 split:hidden">
+          <button
+            type="button"
+            className="flex min-h-12 min-w-0 flex-1 items-center gap-4 rounded-xl px-2 text-left hover:bg-slate-100 short:min-h-10"
+            onClick={() => setCartOpen(true)}
+            data-testid="open-cart"
+          >
+            <span className="relative text-2xl text-brand-700">
+              <Icon name="cart-shopping" />
+              {cart.lines.length > 0 && (
+                <span className="absolute -right-2.5 -top-2 min-w-5 rounded-full bg-accent-600 px-1 text-center text-xs font-bold leading-5 text-white">{itemCount(cart)}</span>
+              )}
+            </span>
+            <span className="min-w-0">
+              <span className="block text-xs text-slate-500">{t('pos.viewCart')}</span>
+              <span className="block truncate font-mono text-lg font-bold leading-tight">{htg(totals.total)}</span>
+            </span>
+          </button>
+          <Button variant="pay" className="px-6 text-lg short:h-10" disabled={cart.lines.length === 0 || totals.total <= 0} onClick={pay}>
+            {t('pos.pay')}
+          </Button>
+        </div>
+      )}
+
+      {dialog?.kind === 'pay' && (
+        <PaymentDialog
+          onClose={() => setDialog(null)}
+          onCompleted={(sale) => {
+            setCartOpen(false);
+            setDialog({ kind: 'receipt', sale });
+          }}
+        />
+      )}
       {dialog?.kind === 'receipt' && <ReceiptDialog sale={dialog.sale} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'discount' && <DiscountDialog lineId={dialog.lineId} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'qty' && <QtyDialog lineId={dialog.lineId} onClose={() => setDialog(null)} />}

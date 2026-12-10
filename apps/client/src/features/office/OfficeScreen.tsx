@@ -1,5 +1,5 @@
 import { can } from '@mdmarket/shared';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useT } from '../../i18n/index.ts';
 import { UserSession } from '../../lib/user-session.ts';
 import { errorText } from '../../office/hooks.ts';
@@ -53,15 +53,15 @@ function OfficeLogin() {
   };
 
   return (
-    <div className="flex flex-1 items-center justify-center p-6">
+    <div className="flex min-h-0 flex-1 overflow-y-auto p-3 sm:p-6">
       <form
-        className="w-full max-w-sm space-y-4 rounded-2xl bg-white p-8 shadow-xl"
+        className="m-auto w-full max-w-sm space-y-4 rounded-2xl bg-white p-5 shadow-xl sm:p-8"
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
         }}
       >
-        <BrandMark className="mx-auto h-20 w-20" />
+        <BrandMark className="mx-auto h-20 w-20 short:hidden" />
         <div>
           <h1 className="text-2xl font-bold">{t('office.title')}</h1>
           <p className="text-sm text-slate-500">{t('office.passwordHint')}</p>
@@ -97,15 +97,21 @@ export function OfficeScreen() {
     setTarget((t) => ({ tab: next.tab, visit: t.visit + 1 }));
   };
   const canSell = can(user.role, 'sale.create');
+  // Under 1024 px the sections are a strip that scrolls sideways: keep the current one in view.
+  const current = useRef<HTMLButtonElement>(null);
+  useEffect(() => current.current?.scrollIntoView({ block: 'nearest', inline: 'center' }), [section, office]);
 
   return (
     <div className="flex h-full flex-col">
-      <TopBar>
-        {canSell && (
-          <Button size="sm" variant="ghost" onClick={leaveOffice}>
-            <Icon name="arrow-left" /> {t('office.backToRegister')}
-          </Button>
-        )}
+      <TopBar
+        pinned={
+          canSell && (
+            <Button size="sm" variant="ghost" aria-label={t('office.backToRegister')} onClick={leaveOffice}>
+              <Icon name="arrow-left" /> <span className="max-sm:hidden">{t('office.backToRegister')}</span>
+            </Button>
+          )
+        }
+      >
         <Button size="sm" variant="ghost" onClick={lock}>
           <Icon name={canSell ? 'lock' : 'right-from-bracket'} /> {canSell ? t('pos.lock') : t('office.signOut')}
         </Button>
@@ -113,15 +119,17 @@ export function OfficeScreen() {
       {!office ? (
         <OfficeLogin />
       ) : (
-        <div className="flex min-h-0 flex-1">
-          <nav className="flex w-56 shrink-0 flex-col gap-1 border-r border-slate-200 bg-white p-3">
+        <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+          <nav className="flex shrink-0 gap-1 overflow-x-auto border-slate-200 bg-white p-2 max-lg:border-b lg:w-56 lg:flex-col lg:overflow-y-auto lg:border-r lg:p-3 short:py-1">
             {sections.map((s) => (
               <button
                 key={s.id}
+                ref={section === s.id ? current : undefined}
                 type="button"
+                aria-current={section === s.id ? 'page' : undefined}
                 onClick={() => go({ section: s.id })}
                 className={cx(
-                  'flex items-center gap-3 rounded-xl px-3 py-2.5 text-left font-semibold',
+                  'flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2.5 text-left font-semibold max-lg:text-sm lg:gap-3 lg:whitespace-normal short:py-2',
                   section === s.id ? 'bg-brand-50 text-brand-700' : 'text-slate-700 hover:bg-slate-100',
                 )}
               >
@@ -130,7 +138,7 @@ export function OfficeScreen() {
               </button>
             ))}
           </nav>
-          <main className="min-w-0 flex-1 overflow-y-auto p-6">
+          <main className="min-h-0 min-w-0 flex-1 overflow-y-auto p-3 sm:p-4 lg:p-6">
             <OfficeNav.Provider value={go}>
             {section === 'products' && <ProductsPage />}
             {section === 'stock' && <StockPage />}

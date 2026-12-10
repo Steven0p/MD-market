@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useT } from '../../i18n/index.ts';
 import { CheckoutError, openCashSession } from '../../pos/operations.ts';
+import { finePointer } from '../../lib/pointer.ts';
 import { useApp } from '../../state/app.ts';
 import { OfficeButton, TopBar } from '../../ui/TopBar.tsx';
 import { Alert, Button, Field, MoneyInput } from '../../ui/kit.tsx';
@@ -40,9 +41,9 @@ export function OpenSessionScreen() {
           {t('session.switchUser')}
         </Button>
       </TopBar>
-      <main className="flex flex-1 items-center justify-center overflow-auto p-6">
+      <main className="flex flex-1 overflow-auto p-3 sm:p-6">
         <form
-          className="w-full max-w-md space-y-5 rounded-2xl bg-white p-8 shadow-xl"
+          className="m-auto w-full max-w-md space-y-5 rounded-2xl bg-white p-5 shadow-xl sm:p-8 short:space-y-3 short:p-4"
           onSubmit={(e) => {
             e.preventDefault();
             void open();
@@ -53,7 +54,7 @@ export function OpenSessionScreen() {
             <p className="text-slate-500">{t('session.openHint')}</p>
           </div>
           <Field label={t('session.openingHtg')}>
-            <MoneyInput value={htg} onChange={setHtg} autoFocus />
+            <MoneyInput value={htg} onChange={setHtg} autoFocus={finePointer()} />
           </Field>
           {settings.usdEnabled && (
             <Field label={t('session.openingUsd')}>
@@ -78,8 +79,8 @@ export function SessionBusyScreen() {
   return (
     <div className="flex h-full flex-col">
       <TopBar />
-      <main className="flex flex-1 items-center justify-center p-6">
-        <div className="w-full max-w-md space-y-5 rounded-2xl bg-white p-8 text-center shadow-xl">
+      <main className="flex flex-1 overflow-auto p-3 sm:p-6">
+        <div className="m-auto w-full max-w-md space-y-5 rounded-2xl bg-white p-5 text-center shadow-xl sm:p-8">
           <div className="text-5xl text-slate-400"><Icon name="lock" /></div>
           <p className="text-lg">{t('session.busy', { name: session?.userName ?? '?' })}</p>
           <Button variant="primary" size="lg" className="w-full" onClick={lock}>

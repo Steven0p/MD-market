@@ -13,6 +13,7 @@ import {
   summarizePayments,
   usdQuickAmounts,
 } from '../../pos/payment.ts';
+import { finePointer } from '../../lib/pointer.ts';
 import { useApp } from '../../state/app.ts';
 import { Alert, Button, cx, Modal, MoneyInput, TextInput } from '../../ui/kit.tsx';
 import { autoPrintTicket } from '../../ui/printing.ts';
@@ -132,11 +133,11 @@ export function PaymentDialog({ onClose, onCompleted }: { onClose: () => void; o
         </>
       }
     >
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6">
         <div className="space-y-4">
-          <div className="rounded-2xl bg-brand-900 p-4 text-white">
+          <div className="rounded-2xl bg-brand-900 p-4 text-white short:py-2">
             <div className="text-sm uppercase tracking-wide text-brand-200">{t('pay.due')}</div>
-            <div className="font-mono text-4xl font-bold">{htg(totals.total)}</div>
+            <div className="break-words font-mono text-3xl font-bold sm:text-4xl short:text-2xl">{htg(totals.total)}</div>
             {settings.usdEnabled && (
               <div className="mt-1 text-sm text-brand-100">
                 ≈ {usd(htgToUsd(totals.total, settings.usdRate))} · {t('pay.rate', { rate: settings.usdRate })}
@@ -162,14 +163,14 @@ export function PaymentDialog({ onClose, onCompleted }: { onClose: () => void; o
             <div className="mb-1 text-sm font-medium text-slate-700">
               {t('pay.amount')} · {t(TENDERS[tender].label)}
             </div>
-            <MoneyInput key={tender} value={amount} onChange={setAmount} autoFocus suffix={TENDERS[tender].currency} onEnter={() => add()} />
+            <MoneyInput key={tender} value={amount} onChange={setAmount} autoFocus={finePointer()} suffix={TENDERS[tender].currency} onEnter={() => add()} />
             {isUsd && amount !== null && (
               <div className="mt-1 text-right text-sm text-slate-500">{t('pay.equivalent', { amount: money(Math.round(amount * settings.usdRate)) })}</div>
             )}
           </div>
 
           {quick.length > 0 && (
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(5.25rem,1fr))] gap-2 [&>button]:px-1">
               {quick.map((q, i) => (
                 <Button key={q} variant={i === 0 ? 'pay' : 'secondary'} disabled={busy} onClick={() => add(q)}>
                   {i === 0 ? t('pay.exact') : money(q).replace(/\.00$/, '')}
@@ -191,7 +192,7 @@ export function PaymentDialog({ onClose, onCompleted }: { onClose: () => void; o
           <div>
             <div className="mb-2 text-sm font-medium text-slate-700">{t('pay.payments')}</div>
             {payments.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-slate-300 p-4 text-center text-sm text-slate-400">—</div>
+              <div className="rounded-xl border border-dashed border-slate-300 p-4 text-center text-sm text-slate-400 max-md:p-2">—</div>
             ) : (
               <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
                 {payments.map((p) => (
@@ -226,7 +227,7 @@ export function PaymentDialog({ onClose, onCompleted }: { onClose: () => void; o
               <dt>{t('pay.remaining')}</dt>
               <dd className="font-mono">{htg(summary.remaining)}</dd>
             </div>
-            <div className="flex justify-between rounded-xl bg-emerald-50 px-3 py-2 text-2xl font-bold text-emerald-800">
+            <div className="flex flex-wrap justify-between gap-x-2 rounded-xl bg-emerald-50 px-3 py-2 text-xl font-bold text-emerald-800 sm:text-2xl">
               <dt>{t('pay.change')}</dt>
               <dd className="font-mono">{htg(summary.change)}</dd>
             </div>

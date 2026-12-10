@@ -69,7 +69,7 @@ export function ReceiptDialog({ sale, onClose }: { sale: LocalSale; onClose: () 
       {sale.body.changeDue > 0 && (
         <div className="mb-4 rounded-2xl bg-emerald-50 p-4 text-center text-emerald-800">
           <div className="text-sm uppercase tracking-wide">{t('pay.change')}</div>
-          <div className="font-mono text-4xl font-bold">{money(sale.body.changeDue)} HTG</div>
+          <div className="break-words font-mono text-3xl font-bold sm:text-4xl">{money(sale.body.changeDue)} HTG</div>
         </div>
       )}
       {!online && (

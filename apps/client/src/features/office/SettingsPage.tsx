@@ -96,7 +96,7 @@ export function SettingsPage() {
       />
       <BackupStatusBar />
       <div className="space-y-6">
-        <section className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 md:grid-cols-2">
+        <section className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 md:grid-cols-2">
           <h2 className="font-bold md:col-span-2">{t('office.settings.store')}</h2>
           <Field label={t('office.settings.storeName')}>
             <TextInput maxLength={100} {...field('storeName')} />
@@ -116,7 +116,7 @@ export function SettingsPage() {
           </div>
         </section>
 
-        <section className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 md:grid-cols-2">
+        <section className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 md:grid-cols-2">
           <h2 className="font-bold md:col-span-2">{t('office.settings.money')}</h2>
           <Field label={t('office.settings.usdRate')} hint={t('office.settings.usdRateHint')}>
             <TextInput inputMode="decimal" className="font-mono" {...field('usdRate')} />
@@ -133,7 +133,7 @@ export function SettingsPage() {
           )}
         </section>
 
-        <section className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 md:grid-cols-2">
+        <section className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 md:grid-cols-2">
           <h2 className="font-bold md:col-span-2">{t('office.settings.register')}</h2>
           <Field label={t('office.settings.cashierMaxDiscount')}>
             <TextInput inputMode="decimal" className="font-mono" {...field('cashierMaxDiscountPct')} />

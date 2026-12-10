@@ -16,6 +16,7 @@ import {
 import { useDebounced, useMutation, useRemote } from '../../office/hooks.ts';
 import { changedFields, emptyToNull, marginPct } from '../../office/logic.ts';
 import { Badge, Checkbox, DataTable, ErrorBox, IntInput, PageHeader, Pager, SearchBox, Select, td, tdNum, Toolbar } from '../../office/ui.tsx';
+import { finePointer } from '../../lib/pointer.ts';
 import { useApp } from '../../state/app.ts';
 import { Alert, Button, cx, Field, Modal, MoneyInput, TextInput } from '../../ui/kit.tsx';
 import { Icon } from '../../ui/Icon.tsx';
@@ -256,7 +257,7 @@ function ProductDialog({
       >
         <div className="md:col-span-2">
           <Field label={`${t('office.product.name')} *`}>
-            <TextInput autoFocus value={form.name} maxLength={200} onChange={set('name')} />
+            <TextInput autoFocus={finePointer()} value={form.name} maxLength={200} onChange={set('name')} />
           </Field>
         </div>
         <Field label={t('office.product.barcode')} hint={t('office.product.barcodeHint')}>

@@ -288,7 +288,7 @@ function Report({
         onChange={onFilter}
         tabs={tabs.filter((f) => f === 'all' || count(f) > 0).map((f) => ({ id: f, label: `${f === 'all' ? t('office.import.all') : t(ACTION_LABEL[f])} (${count(f)})` }))}
       />
-      <DataTable empty={shown.length === 0} columns={[t('office.import.row'), t('office.product.name'), t('office.import.result'), t('office.import.detail')]}>
+      <DataTable titleColumn={1} empty={shown.length === 0} columns={[t('office.import.row'), t('office.product.name'), t('office.import.result'), t('office.import.detail')]}>
         {shown.slice(0, SHOWN).map((l) => (
           <tr key={`${l.row}-${l.action}`} data-testid="import-line">
             <td className={cx(td, 'font-mono text-xs text-slate-500')}>{l.row}</td>

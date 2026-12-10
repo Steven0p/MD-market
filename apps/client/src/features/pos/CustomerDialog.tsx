@@ -116,7 +116,7 @@ export function CustomerDialog({ onClose }: { onClose: () => void }) {
                     onClick={() => choose(c.id)}
                     className="flex flex-1 items-center gap-3 px-2 py-3 text-left hover:bg-brand-50"
                   >
-                    <span className="flex-1">
+                    <span className="min-w-0 flex-1 break-words">
                       <span className="block font-semibold">{c.name}</span>
                       {c.phone && <span className="text-sm text-slate-500">{c.phone}</span>}
                     </span>

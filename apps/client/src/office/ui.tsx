@@ -1,4 +1,4 @@
-import type { ReactNode, SelectHTMLAttributes } from 'react';
+import { type ReactNode, type SelectHTMLAttributes, useLayoutEffect, useRef } from 'react';
 import { useT } from '../i18n/index.ts';
 import { SessionExpiredError } from '../lib/user-session.ts';
 import { useApp } from '../state/app.ts';
@@ -10,15 +10,15 @@ import { Icon } from '../ui/Icon.tsx';
 
 export function PageHeader({ title, actions }: { title: string; actions?: ReactNode }) {
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-3">
-      <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
-      <div className="ml-auto flex flex-wrap items-center gap-2">{actions}</div>
+    <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+      <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">{title}</h1>
+      <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:[&>button]:flex-auto sm:ml-auto">{actions}</div>
     </div>
   );
 }
 
 export function Toolbar({ children }: { children: ReactNode }) {
-  return <div className="mb-3 flex flex-wrap items-end gap-2">{children}</div>;
+  return <div className="mb-3 flex flex-wrap items-end gap-2 max-sm:[&>select]:min-w-0 max-sm:[&>select]:flex-auto">{children}</div>;
 }
 
 export function Select({ className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
@@ -29,7 +29,7 @@ export function SearchBox({ value, onChange, placeholder }: { value: string; onC
   return (
     <input
       type="search"
-      className={cx(fieldClass, 'h-11 w-full max-w-sm text-base')}
+      className={cx(fieldClass, 'h-11 w-full text-base sm:max-w-sm')}
       placeholder={placeholder}
       value={value}
       onChange={(e) => onChange(e.target.value)}
@@ -39,8 +39,8 @@ export function SearchBox({ value, onChange, placeholder }: { value: string; onC
 
 export function Checkbox({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
-    <label className="flex h-11 cursor-pointer select-none items-center gap-2 text-sm font-medium text-slate-700">
-      <input type="checkbox" className="h-5 w-5 accent-brand-600" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+    <label className="flex min-h-11 cursor-pointer select-none items-center gap-2 text-sm font-medium text-slate-700">
+      <input type="checkbox" className="h-5 w-5 shrink-0 accent-brand-600" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       {label}
     </label>
   );
@@ -53,7 +53,10 @@ export function Tabs<T extends string>({ value, onChange, tabs }: { value: T; on
         <button
           key={tab.id}
           type="button"
-          onClick={() => onChange(tab.id)}
+          onClick={(e) => {
+            onChange(tab.id);
+            e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'center' });
+          }}
           className={cx(
             '-mb-px shrink-0 border-b-2 px-4 py-2.5 text-sm font-semibold',
             value === tab.id ? 'border-brand-600 text-brand-700' : 'border-transparent text-slate-500 hover:text-slate-800',
@@ -77,11 +80,38 @@ export function Badge({ tone = 'slate', children }: { tone?: 'slate' | 'green' |
   return <span className={cx('inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold', tones[tone])}>{children}</span>;
 }
 
-/** Table shell: header row from `columns`, body from children rows. */
-export function DataTable({ columns, children, empty, loading }: { columns: (string | { label: string; right?: boolean })[]; children: ReactNode; empty?: boolean; loading?: boolean }) {
+/**
+ * Table shell: header row from `columns`, body from children rows. On phones each row is a card
+ * (.card-table in index.css) that needs its column names: they are written on the cells after every render.
+ */
+export function DataTable({
+  columns,
+  children,
+  empty,
+  loading,
+  titleColumn = 0,
+}: {
+  columns: (string | { label: string; right?: boolean })[];
+  children: ReactNode;
+  empty?: boolean;
+  loading?: boolean;
+  /** Phones: the column that names the row, shown as the title of its card. */
+  titleColumn?: number;
+}) {
   const t = useT();
+  const body = useRef<HTMLTableSectionElement>(null);
+  useLayoutEffect(() => {
+    for (const row of body.current?.rows ?? []) {
+      if (row.cells.length !== columns.length) continue; // a full-width row (details, "nothing here")
+      columns.forEach((c, i) => {
+        const cell = row.cells[i]!;
+        cell.dataset.label = typeof c === 'string' ? c : c.label;
+        if (i === titleColumn) cell.dataset.title = '';
+      });
+    }
+  });
   return (
-    <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+    <div className="card-table overflow-x-auto rounded-2xl border border-slate-200 bg-white">
       <table className="w-full text-sm">
         <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
           <tr>
@@ -95,7 +125,7 @@ export function DataTable({ columns, children, empty, loading }: { columns: (str
             })}
           </tr>
         </thead>
-        <tbody className={cx('divide-y divide-slate-100', loading && 'opacity-50')}>
+        <tbody ref={body} className={cx('divide-y divide-slate-100', loading && 'opacity-50')}>
           {children}
           {empty && !loading && (
             <tr>
@@ -170,9 +200,10 @@ export function ErrorBox({ error, onRetry }: { error: unknown; onRetry?: () => v
 
 export function Stat({ label, value, tone }: { label: string; value: ReactNode; tone?: 'red' | 'green' }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4">
+    <div className="@container rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
       <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</div>
-      <div className={cx('mt-1 font-mono text-2xl font-bold', tone === 'red' && 'text-rose-700', tone === 'green' && 'text-emerald-700')}>{value}</div>
+      {/* Sized by its own box: "1,234,567.00" must fit whatever the number of columns. */}
+      <div className={cx('mt-1 break-words font-mono text-lg font-bold text-[clamp(0.9375rem,12cqi,1.5rem)]', tone === 'red' && 'text-rose-700', tone === 'green' && 'text-emerald-700')}>{value}</div>
     </div>
   );
 }
@@ -183,7 +214,7 @@ export function DateRangeBar({ value, onChange }: { value: DateRange; onChange: 
   const t = useT();
   const timezone = useApp((s) => s.settings.timezone);
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
       {PRESETS.map((p) => {
         const r = presetRange(p, new Date(), timezone);
         const active = r.from === value.from && r.to === value.to;
@@ -193,23 +224,25 @@ export function DateRangeBar({ value, onChange }: { value: DateRange; onChange: 
           </Button>
         );
       })}
-      <input
-        type="date"
-        aria-label={t('office.range.from')}
-        className={cx(fieldClass, 'h-9 text-sm')}
-        value={value.from}
-        max={value.to}
-        onChange={(e) => e.target.value && onChange({ ...value, from: e.target.value })}
-      />
-      <Icon name="arrow-right" className="text-slate-400" />
-      <input
-        type="date"
-        aria-label={t('office.range.to')}
-        className={cx(fieldClass, 'h-9 text-sm')}
-        value={value.to}
-        min={value.from}
-        onChange={(e) => e.target.value && onChange({ ...value, to: e.target.value })}
-      />
+      <div className="flex items-center gap-2 max-sm:w-full">
+        <input
+          type="date"
+          aria-label={t('office.range.from')}
+          className={cx(fieldClass, 'h-9 min-w-0 text-sm max-sm:flex-1 pointer-coarse:h-11')}
+          value={value.from}
+          max={value.to}
+          onChange={(e) => e.target.value && onChange({ ...value, from: e.target.value })}
+        />
+        <Icon name="arrow-right" className="text-slate-400" />
+        <input
+          type="date"
+          aria-label={t('office.range.to')}
+          className={cx(fieldClass, 'h-9 min-w-0 text-sm max-sm:flex-1 pointer-coarse:h-11')}
+          value={value.to}
+          min={value.from}
+          onChange={(e) => e.target.value && onChange({ ...value, to: e.target.value })}
+        />
+      </div>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 // MD Market POS — Windows/Linux shell (SPEC §14, faz 4).
 // The web app (apps/client/dist) is served from app://mdmarket so it has a stable origin
 // (IndexedDB stays put across updates; the API allows it in CORS_ORIGINS) and works offline.
-const { app, BrowserWindow, ipcMain, Menu, net, protocol, safeStorage, session, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, net, protocol, safeStorage, screen, session, shell } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -54,11 +54,13 @@ function serveApp() {
 }
 
 function createWindow() {
+  // Till screens can be small (800x480, 1024x600): never open larger than the screen.
+  const area = screen.getPrimaryDisplay().workAreaSize;
   win = new BrowserWindow({
-    width: 1366,
-    height: 820,
-    minWidth: 1024,
-    minHeight: 640,
+    width: Math.min(1366, area.width),
+    height: Math.min(820, area.height),
+    minWidth: 360,
+    minHeight: 400,
     show: false,
     kiosk: KIOSK,
     autoHideMenuBar: true,

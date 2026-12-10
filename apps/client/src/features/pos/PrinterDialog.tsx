@@ -134,8 +134,8 @@ export function PrinterDialog({ onClose }: { onClose: () => void }) {
         </>
       }
     >
-      <div className="grid gap-5 md:grid-cols-[1fr_auto]">
-        <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-[1fr_auto]">
+        <div className="min-w-0 space-y-4">
           {lastError && <Alert>{t('printer.lastError', { error: printerErrorText(t, lastError) })}</Alert>}
           <Field label={t('printer.kind')}>
             <div className="grid gap-2 sm:grid-cols-2">

@@ -24,10 +24,49 @@
   --color-leaf-500: #22a447;
 }
 
+/* Screen shapes the width breakpoints (sm, md, lg…) cannot tell apart.
+   split: room for the catalogue and the cart side by side (a phone on its side is wide, but not tall).
+   short: little height, e.g. a phone on its side or a 7-inch till. */
+@custom-variant split (@media (min-width: 48rem) and (min-height: 28rem));
+@custom-variant short (@media (max-height: 30rem) and (orientation: landscape));
+
 html,
 body,
 #root {
   height: 100%;
+}
+
+/* dvh follows the browser bars that slide in and out on phones; 100% is the fallback. */
+#root {
+  height: 100dvh;
+}
+
+html {
+  /* No double-tap zoom: tapping + twice quickly must add two. Pinch zoom still works. */
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Everything is sized in rem: larger text on big monitors and TVs seen from further away. */
+@media (min-width: 2400px) and (min-height: 1200px) {
+  html {
+    font-size: 20px;
+  }
+}
+@media (min-width: 3400px) and (min-height: 1800px) {
+  html {
+    font-size: 28px;
+  }
+}
+
+/* iOS zooms the page when a field under 16 px gets the focus, and does not zoom back. */
+@media (pointer: coarse) {
+  input:not([type='checkbox'], [type='radio']).text-sm,
+  select.text-sm,
+  textarea.text-sm {
+    font-size: 1rem;
+  }
 }
 
 /* Android app (Capacitor, edge-to-edge) and phones with a notch: keep the UI out of the system
@@ -35,6 +74,87 @@ body,
 #root {
   padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
     env(safe-area-inset-left, 0px);
+}
+
+/* Dialogs are rendered next to #root (kit.tsx): they need the same insets. */
+[data-modal] {
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
+}
+@media (min-width: 40rem) {
+  [data-modal] {
+    --modal-gap: 1rem;
+    padding: max(var(--modal-gap), env(safe-area-inset-top, 0px)) max(var(--modal-gap), env(safe-area-inset-right, 0px))
+      max(var(--modal-gap), env(safe-area-inset-bottom, 0px)) max(var(--modal-gap), env(safe-area-inset-left, 0px));
+  }
+}
+@media (max-height: 30rem) {
+  [data-modal] {
+    --modal-gap: 0.375rem;
+  }
+}
+
+/* Tables on phones (office/ui.tsx DataTable): each row becomes a card, one cell is its title (data-title),
+   the others are "label  value" lines (data-label, from the column headings). */
+@media (max-width: 39.99rem) {
+  .card-table table,
+  .card-table tbody {
+    display: block;
+  }
+  .card-table thead {
+    display: none;
+  }
+  .card-table tr {
+    display: block;
+    padding: 0.625rem 0.875rem;
+  }
+  .card-table td {
+    display: block;
+    width: auto;
+    max-width: none;
+    padding: 0.1875rem 0;
+    white-space: normal;
+  }
+  .card-table td[data-label] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+  .card-table td > * {
+    min-width: 0;
+  }
+  .card-table td[data-title] {
+    justify-content: flex-start;
+    gap: 0.5rem;
+    padding-bottom: 0.375rem;
+    font-size: 1rem;
+    font-weight: 600;
+    text-align: left;
+  }
+  .card-table td[data-label]:not([data-title])::before {
+    content: attr(data-label);
+    flex: none;
+    max-width: 50%;
+    color: #64748b;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    text-align: left;
+    white-space: normal;
+  }
+  .card-table td[data-label='']:not([data-title])::before {
+    content: none;
+  }
+  .card-table td[data-label='']:not([data-title]) {
+    justify-content: flex-end;
+  }
+  .card-table td:empty,
+  .card-table td.card-skip {
+    display: none;
+  }
 }
 
 body {
@@ -62,7 +182,8 @@ body {
     height: auto;
     background: #fff;
   }
-  #root {
+  #root,
+  [data-modal] {
     display: none !important;
   }
   body.printing-ticket #print-ticket {

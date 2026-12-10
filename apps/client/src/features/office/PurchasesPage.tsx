@@ -21,6 +21,7 @@ import {
 import { useMutation, useProductNames, useRemote } from '../../office/hooks.ts';
 import { emptyToNull } from '../../office/logic.ts';
 import { Badge, Checkbox, DataTable, ErrorBox, IntInput, PageHeader, Pager, SearchBox, Select, Tabs, td, tdNum, Toolbar } from '../../office/ui.tsx';
+import { finePointer } from '../../lib/pointer.ts';
 import { useApp } from '../../state/app.ts';
 import { Alert, Button, cx, Field, fieldClass, Modal, MoneyInput, TextInput } from '../../ui/kit.tsx';
 import { Icon } from '../../ui/Icon.tsx';
@@ -272,7 +273,8 @@ function PurchaseEditor({
         >
           {lines.map((l) => (
             <tr key={l.key}>
-              <td className={cx(td, 'font-medium')}>{l.name}</td>
+              {/* The catalogue may arrive after the lines of an existing order. */}
+              <td className={cx(td, 'font-medium')}>{names.get(l.productId) ?? l.name}</td>
               <td className="w-28 px-2 py-1.5">
                 <IntInput className="h-10 text-base" value={l.qty} onChange={(qty) => update(l.key, { qty })} aria-label={`${t('pos.qty')} ${l.name}`} />
               </td>
@@ -563,7 +565,7 @@ function SupplierDialog({ supplier, onClose, onSaved }: { supplier: Supplier | n
         }}
       >
         <Field label={`${t('customer.name')} *`}>
-          <TextInput autoFocus value={form.name} maxLength={150} onChange={set('name')} />
+          <TextInput autoFocus={finePointer()} value={form.name} maxLength={150} onChange={set('name')} />
         </Field>
         <Field label={t('customer.phone')}>
           <TextInput inputMode="tel" value={form.phone} maxLength={50} onChange={set('phone')} />

@@ -75,15 +75,15 @@ export function SetupScreen() {
       : form.deviceId.trim() && form.secret.trim());
 
   return (
-    <div className="flex min-h-full items-center justify-center bg-slate-100 p-6">
+    <div className="flex min-h-full items-center justify-center bg-slate-100 p-3 sm:p-6">
       <div className="w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-xl">
         <BrandStripe />
-        <div className="p-8">
-          <div className="mb-6 flex items-start justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <BrandLogo className="h-24 w-24 shrink-0" />
+        <div className="p-4 sm:p-8">
+          <div className="mb-6 flex items-start justify-between gap-2 max-sm:flex-col-reverse max-sm:items-end sm:gap-4">
+            <div className="flex items-center gap-4 max-sm:w-full">
+              <BrandLogo className="h-20 w-20 shrink-0 sm:h-24 sm:w-24" />
               <div>
-                <h1 className="text-2xl font-bold text-slate-900">{t('setup.title')}</h1>
+                <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">{t('setup.title')}</h1>
                 <p className="text-slate-500">{t('setup.subtitle')}</p>
               </div>
             </div>
@@ -97,7 +97,7 @@ export function SetupScreen() {
               </Alert>
             )}
             <Field label={t('setup.serverUrl')} hint={t(needsServer ? 'setup.serverHintApp' : 'setup.serverHint')}>
-              <div className="flex gap-2">
+              <div className="flex gap-2 max-sm:flex-col">
                 <TextInput
                   placeholder="https://pos.mdmarket.ht"
                   value={serverUrl}
@@ -128,7 +128,7 @@ export function SetupScreen() {
             </div>
 
             {mode === 'new' ? (
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <Field label={t('setup.adminEmail')}>
                   <TextInput type="email" autoComplete="username" value={form.email} onChange={update('email')} />
                 </Field>

@@ -119,6 +119,17 @@ docker/              api/web Dockerfile · docker-compose.yml · nginx/ · backu
 
 Chanje schema a: modifye `apps/api/src/db/schema.ts`, epi `npm run db:generate -w @mdmarket/api`.
 
+## Ekran ak aparèy
+
+Menm entèfas la adapte ak tout gwosè, soti 320 px (ti telefòn) rive 4K:
+
+- mwens pase 768 px lajè, oswa yon telefòn kouche: yon sèl panno alafwa (pwodwi, oswa panye), `split:` nan Tailwind;
+- mwens pase 1024 px: bouton ba anlè a nan yon meni, seksyon Jesyon yo sou yon liy ki glise;
+- mwens pase 640 px: tablo yo vin kat (`DataTable`, klas `.card-table`), dyalòg yo pran tout lajè a anba ekran an;
+- `short:` se pou ekran ki pa wo (telefòn kouche, kès 7 pous); `pointer-coarse:` se pou dwèt (bouton 44 px).
+
+Navigatè ki pi ansyen nou vize: Chrome/Edge 99, Firefox 97, Safari/iOS 15.4 (`build.target` nan `vite.config.ts`).
+
 ## Ikòn
 
 Entèfas la sèvi ak ikòn **Font Awesome Free 7.3.1** (SVG), pa emoji. Pou ajoute yon ikòn: mete non l nan

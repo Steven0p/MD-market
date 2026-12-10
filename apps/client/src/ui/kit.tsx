@@ -1,4 +1,5 @@
 import { type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useT } from '../i18n/index.ts';
 import { money, parseMoney } from '../lib/format.ts';
 import { Icon } from './Icon.tsx';
@@ -15,7 +16,8 @@ const variants: Record<Variant, string> = {
   danger: 'bg-rose-600 text-white hover:bg-rose-700 disabled:bg-rose-300',
   ghost: 'bg-transparent text-slate-700 hover:bg-slate-200/60 disabled:text-slate-400',
 };
-const sizes = { sm: 'h-9 px-3 text-sm', md: 'h-12 px-4 text-base', lg: 'h-16 px-6 text-xl' } as const;
+// sm: 36 px is fine for a mouse; a finger needs 44.
+const sizes = { sm: 'h-9 px-3 text-sm pointer-coarse:h-11', md: 'h-12 px-4 text-base', lg: 'h-16 px-6 text-xl' } as const;
 
 export function Button({
   variant = 'secondary',
@@ -85,28 +87,35 @@ export function Modal({
     return () => window.removeEventListener('keydown', onKey, true);
   }, [onClose, onEnter, token]);
 
-  return (
-    <div data-modal className="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/50 p-4 print:static print:bg-transparent print:p-0">
+  // In <body>, so that a closed menu or a hidden pane around the button cannot hide its dialog.
+  // Phones: a sheet at the bottom, full width. Padding (safe areas) is in index.css.
+  return createPortal(
+    <div data-modal className="fixed inset-0 z-40 flex items-end justify-center bg-slate-900/50 sm:items-center">
       <div
         role="dialog"
         aria-modal="true"
         className={cx(
-          'flex max-h-[95vh] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-2xl print:max-h-none print:shadow-none',
+          'flex max-h-full w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl',
           wide ? 'max-w-4xl' : 'max-w-lg',
         )}
       >
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3 print:hidden">
-          <h2 className="text-lg font-bold text-slate-900">{title}</h2>
+        <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-4 py-2 sm:px-5 sm:py-3 short:py-1">
+          <h2 className="min-w-0 break-words text-lg font-bold text-slate-900">{title}</h2>
           {onClose && (
-            <button type="button" aria-label={t('common.close')} onClick={onClose} className="rounded-lg p-2 text-xl leading-none text-slate-500 hover:bg-slate-100">
+            <button type="button" aria-label={t('common.close')} onClick={onClose} className="-mr-2 shrink-0 rounded-lg p-3 text-xl leading-none text-slate-500 hover:bg-slate-100">
               <Icon name="xmark" />
             </button>
           )}
         </div>
-        <div className="overflow-y-auto px-5 py-4">{children}</div>
-        {footer && <div className="flex justify-end gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3 print:hidden">{footer}</div>}
+        <div className="overflow-y-auto overscroll-contain px-4 py-4 sm:px-5 short:py-2">{children}</div>
+        {footer && (
+          <div className="flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-slate-50 px-4 py-3 max-sm:[&>button]:flex-auto max-sm:[&>span]:w-full sm:px-5 short:py-1.5">
+            {footer}
+          </div>
+        )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -237,18 +246,22 @@ export function PinPad({
 
   const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', 'back'];
   return (
-    <div className="mx-auto w-72">
-      <div className="mb-4 flex h-12 items-center justify-center gap-3">
-        {Array.from({ length: 6 }, (_, i) => (
-          <span key={i} className={cx('h-4 w-4 rounded-full', i < pin.length ? 'bg-brand-700' : 'bg-slate-200')} />
-        ))}
+    // short (phone on its side): the keys beside the dots, so the whole pad fits without scrolling.
+    <div className="mx-auto w-full max-w-72 short:grid short:max-w-xl short:grid-cols-[1fr_17rem] short:items-center short:gap-x-6 short:gap-y-2">
+      <div className="short:self-end">
+        <div className="mb-4 flex h-12 items-center justify-center gap-3 short:mb-0">
+          {Array.from({ length: 6 }, (_, i) => (
+            <span key={i} className={cx('h-4 w-4 rounded-full', i < pin.length ? 'bg-brand-700' : 'bg-slate-200')} />
+          ))}
+        </div>
+        {error && <p className="mb-3 text-center text-sm font-medium text-rose-600">{error}</p>}
       </div>
-      {error && <p className="mb-3 text-center text-sm font-medium text-rose-600">{error}</p>}
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-3 gap-3 short:col-start-2 short:row-span-2 short:row-start-1 short:gap-1.5">
         {keys.map((k) => (
           <Button
             key={k}
             size="lg"
+            className="max-sm:h-14 max-sm:px-0 short:h-11"
             disabled={busy}
             onClick={() => (k === 'C' ? setPin('') : k === 'back' ? setPin((p) => p.slice(0, -1)) : press(k))}
             aria-label={k === 'back' ? t('common.backspace') : undefined}
@@ -257,7 +270,7 @@ export function PinPad({
           </Button>
         ))}
       </div>
-      <Button variant="primary" size="lg" className="mt-3 w-full" disabled={busy || pin.length < 4} onClick={() => void submit(pin, true)}>
+      <Button variant="primary" size="lg" className="mt-3 w-full short:mt-0 short:h-11 short:self-start" disabled={busy || pin.length < 4} onClick={() => void submit(pin, true)}>
         OK
       </Button>
     </div>

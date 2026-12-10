@@ -81,6 +81,9 @@ export const ht = {
   'session.closedBy': 'Fèmen pa',
   'session.signature': 'Siyati kesye / manadjè',
 
+  'nav.menu': 'Meni',
+  'pos.viewCart': 'Wè panye a',
+  'pos.backToProducts': 'Retounen nan pwodwi yo',
   'pos.searchPlaceholder': 'Skane oswa chèche yon pwodwi (F2)',
   'pos.notFound': 'Pa jwenn pwodwi pou « {q} »',
   'pos.quickKeys': 'Bouton rapid',

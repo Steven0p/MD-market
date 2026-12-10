@@ -143,7 +143,7 @@ export function AuditPage() {
             {open === e.id && (
               <tr className="bg-slate-50">
                 <td colSpan={4} className="px-3 py-3">
-                  <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
+                  <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 break-all text-sm">
                     <dt className="text-slate-500">{t('office.audit.entity')}</dt>
                     <dd className="font-mono">{e.entity}</dd>
                     {e.entityId && (

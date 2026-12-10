@@ -7,6 +7,7 @@ import { useDebounced, useMutation, useRemote } from '../../office/hooks.ts';
 import { changedFields, emptyToNull } from '../../office/logic.ts';
 import { Badge, Checkbox, DataTable, ErrorBox, Pager, PageHeader, SearchBox, td, tdNum, Toolbar } from '../../office/ui.tsx';
 import { paymentLabelKey } from '../../pos/tickets.ts';
+import { finePointer } from '../../lib/pointer.ts';
 import { useApp } from '../../state/app.ts';
 import { Alert, Button, cx, Field, Modal, MoneyInput, TextInput } from '../../ui/kit.tsx';
 import { Icon } from '../../ui/Icon.tsx';
@@ -182,7 +183,7 @@ function CustomerDialog({ customer, onClose, onSaved }: { customer: Customer | n
           }}
         >
           <Field label={`${t('customer.name')} *`}>
-            <TextInput autoFocus value={form.name} maxLength={150} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+            <TextInput autoFocus={finePointer()} value={form.name} maxLength={150} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label={t('customer.phone')}>

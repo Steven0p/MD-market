@@ -121,8 +121,8 @@ export function RecentSalesDialog({ onClose }: { onClose: () => void }) {
         {sales?.length === 0 ? (
           <p className="py-6 text-center text-slate-400">{t('recent.empty')}</p>
         ) : (
-          <div className="grid gap-4 md:grid-cols-[1fr_300px]">
-            <ul className="max-h-[65vh] divide-y divide-slate-100 overflow-y-auto">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-[1fr_300px]">
+            <ul className="max-h-[34vh] divide-y max-md:rounded-xl max-md:border max-md:border-slate-200 md:max-h-[65vh] divide-slate-100 overflow-y-auto">
               {sales?.map((s) => (
                 <li key={s.id}>
                   <button
@@ -132,9 +132,9 @@ export function RecentSalesDialog({ onClose }: { onClose: () => void }) {
                       setVoiding(false);
                       setError(null);
                     }}
-                    className={cx('flex w-full items-center gap-3 px-2 py-2.5 text-left hover:bg-slate-50', s.id === selected?.id && 'bg-brand-50')}
+                    className={cx('flex w-full flex-wrap items-center gap-x-3 px-2 py-2.5 text-left hover:bg-slate-50', s.id === selected?.id && 'bg-brand-50')}
                   >
-                    <span className="flex-1">
+                    <span className="min-w-32 flex-1">
                       <span className={cx('block font-mono font-semibold', s.status === 'voided' && 'line-through opacity-60')}>{s.number}</span>
                       <span className="text-sm text-slate-500">
                         {formatTime(s.createdAt, settings.timezone)} · {s.userName}
@@ -143,7 +143,7 @@ export function RecentSalesDialog({ onClose }: { onClose: () => void }) {
                     </span>
                     {s.status === 'voided' && <span className="rounded-full bg-rose-100 px-2 text-xs font-medium text-rose-800">{t('recent.voided')}</span>}
                     <span className={cx('rounded-full px-2 text-xs font-medium', syncTone[s.syncStatus])}>{t(`sync.status.${s.syncStatus}`)}</span>
-                    <span className="w-28 text-right font-mono">{htg(s.body.totals.total)}</span>
+                    <span className="ml-auto min-w-28 whitespace-nowrap text-right font-mono">{htg(s.body.totals.total)}</span>
                   </button>
                 </li>
               ))}
@@ -151,7 +151,7 @@ export function RecentSalesDialog({ onClose }: { onClose: () => void }) {
 
             {selected && (
               <div className="space-y-3">
-                <div className="max-h-[45vh] overflow-y-auto rounded-lg border border-slate-200 p-3">
+                <div className="overflow-y-auto rounded-lg md:max-h-[45vh] border border-slate-200 p-3">
                   <ReceiptView sale={selected} />
                 </div>
                 <div className="flex gap-2">

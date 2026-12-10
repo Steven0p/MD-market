@@ -114,7 +114,7 @@ export function RefundDialog({ initialNumber, onClose }: { initialNumber?: strin
           <div className="text-sm uppercase tracking-wide">
             {t('refund.giveBack')} · {t(paymentLabelKey(done.method))}
           </div>
-          <div className="font-mono text-4xl font-bold">{htg(done.amount)}</div>
+          <div className="break-words font-mono text-3xl font-bold sm:text-4xl">{htg(done.amount)}</div>
         </div>
         <TicketPreview ticket={ticket} />
       </Modal>
@@ -181,7 +181,7 @@ export function RefundDialog({ initialNumber, onClose }: { initialNumber?: strin
 
             {sale.status === 'completed' && leftToRefund && (
               <>
-                <table className="w-full text-left">
+                <div className="card-table -mx-4 sm:mx-0"><table className="w-full text-left">
                   <thead className="text-xs uppercase text-slate-500">
                     <tr>
                       <th className="py-2">{t('office.product.name')}</th>
@@ -203,9 +203,9 @@ export function RefundDialog({ initialNumber, onClose }: { initialNumber?: strin
                             <div className="font-medium">{item.name}</div>
                             <div className="font-mono text-xs text-slate-500">{money(item.unitPrice)}</div>
                           </td>
-                          <td className="py-2 text-right font-mono">{item.qty}</td>
-                          <td className="py-2 text-right font-mono">{item.refundedQty || '—'}</td>
-                          <td className="py-2">
+                          <td data-label={t('refund.sold')} className="py-2 text-right font-mono">{item.qty}</td>
+                          <td data-label={t('refund.already')} className="py-2 text-right font-mono">{item.refundedQty || '—'}</td>
+                          <td data-label={t('refund.qty')} className="py-2">
                             <div className="flex items-center justify-center gap-1">
                               <Button size="sm" aria-label="-" disabled={value === 0} onClick={() => set(value - 1)}>
                                 −
@@ -221,14 +221,14 @@ export function RefundDialog({ initialNumber, onClose }: { initialNumber?: strin
                               </Button>
                             </div>
                           </td>
-                          <td className="py-2 text-right font-mono">{line ? money(line.amount) : ''}</td>
+                          <td data-label={t('refund.amount')} className="py-2 text-right font-mono">{line ? money(line.amount) : ''}</td>
                         </tr>
                       );
                     })}
                   </tbody>
-                </table>
+                </table></div>
 
-                <div className="grid gap-4 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <Field label={t('refund.method')} hint={method === 'credit' ? t('refund.creditHint') : undefined}>
                     <div className="flex flex-wrap gap-2">
                       {METHODS.filter((m) => m !== 'credit' || sale.customerId).map((m) => (

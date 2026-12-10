@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { useLang, useT } from '../i18n/index.ts';
 import { formatTime } from '../lib/format.ts';
 import { hasOfficeAccess } from '../office/sections.ts';
@@ -29,10 +29,13 @@ export function SyncBadge() {
         type="button"
         title={title}
         onClick={() => (sync.conflicts ? setShowIssues(true) : void engine?.syncNow())}
-        className={cx('flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium', tone)}
+        className={cx('flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium pointer-coarse:min-h-11 pointer-coarse:min-w-11 justify-center', tone)}
       >
         <span className={cx('h-2.5 w-2.5 rounded-full', dot, sync.syncing && 'animate-pulse')} />
-        {sync.syncing ? t('sync.syncing') : sync.online ? t('sync.online') : t('sync.offline')}
+        {/* Phones: the green dot says enough; a problem is always spelled out. */}
+        <span className={cx(sync.online && 'max-sm:sr-only')}>
+          {sync.syncing ? t('sync.syncing') : sync.online ? t('sync.online') : t('sync.offline')}
+        </span>
         {sync.pending > 0 && <span className="rounded-full bg-white/70 px-2 text-xs">{t('sync.pending', { n: sync.pending })}</span>}
         {sync.conflicts > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-amber-500 px-2 text-xs text-white"><Icon name="triangle-exclamation" /> {sync.conflicts}</span>}
       </button>
@@ -67,6 +70,7 @@ export function PrinterButton() {
         onClick={() => setOpen(true)}
       >
         <Icon name="print" />
+        <span className="lg:hidden">{t('printer.title')}</span>
         {error && <Icon name="triangle-exclamation" />}
       </Button>
       {open && <PrinterDialog onClose={() => setOpen(false)} />}
@@ -87,24 +91,68 @@ export function OfficeButton() {
   );
 }
 
-export function TopBar({ children }: { children?: ReactNode }) {
+/**
+ * Store name, sync state and the screen's actions (`children`). Under 1024 px the actions move to a menu;
+ * `pinned` ones stay visible. The menu is only hidden with CSS: its buttons own dialogs (PrinterButton…).
+ */
+export function TopBar({ children, pinned }: { children?: ReactNode; pinned?: ReactNode }) {
+  const t = useT();
   const settings = useApp((s) => s.settings);
   const device = useApp((s) => s.device);
   const user = useApp((s) => s.user);
+  const printerError = usePrinterStatus((s) => s.error);
+  const [open, setOpen] = useState(false);
+  const menu = Boolean(children || pinned);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+
   return (
-    <header className="relative flex items-center gap-3 bg-white px-4 py-2 shadow-sm print:hidden">
-      <BrandMark className="h-11 w-11 shrink-0" />
+    <header className="relative z-20 flex shrink-0 items-center gap-2 bg-white px-3 py-2 shadow-sm sm:gap-3 sm:px-4 short:py-1 print:hidden">
+      <BrandMark className="h-10 w-10 shrink-0 sm:h-11 sm:w-11 short:h-9 short:w-9" />
       <div className="min-w-0">
-        <div className="truncate text-lg font-bold text-slate-900">{settings.storeName}</div>
+        <div className="truncate text-base font-bold leading-tight text-slate-900 sm:text-lg">{settings.storeName}</div>
         <div className="truncate text-xs text-slate-500">
           {device?.name}
           {user && ` · ${user.name}`}
         </div>
       </div>
-      <div className="ml-auto flex items-center gap-2">
-        {children}
+      <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2 lg:max-xl:gap-0.5 lg:max-xl:[&_button]:px-2">
+        {pinned}
+        {open && <div aria-hidden className="fixed inset-0 lg:hidden" onClick={() => setOpen(false)} />}
+        <div
+          id="topbar-menu"
+          onClick={() => setOpen(false)}
+          className={cx(
+            menu &&
+              'max-lg:absolute max-lg:right-2 max-lg:top-full max-lg:mt-1 max-lg:max-h-[75dvh] max-lg:w-64 max-lg:flex-col max-lg:overflow-y-auto max-lg:rounded-2xl max-lg:border max-lg:border-slate-200 max-lg:bg-white max-lg:p-2 max-lg:shadow-xl max-lg:[&_button]:h-12 max-lg:[&_button]:w-full max-lg:[&_button]:justify-start max-lg:[&_button]:text-base',
+            menu && (open ? 'max-lg:flex' : 'max-lg:hidden'),
+            'lg:contents',
+          )}
+        >
+          {children}
+          <div className="lg:order-last">
+            <LangSwitch />
+          </div>
+        </div>
         <SyncBadge />
-        <LangSwitch />
+        {menu && (
+          <Button
+            size="sm"
+            variant="ghost"
+            className={cx('text-xl lg:hidden', printerError && 'bg-rose-100 text-rose-800')}
+            aria-label={t('nav.menu')}
+            aria-expanded={open}
+            aria-controls="topbar-menu"
+            onClick={() => setOpen((v) => !v)}
+          >
+            <Icon name={open ? 'xmark' : 'bars'} />
+          </Button>
+        )}
       </div>
       <BrandStripe className="absolute inset-x-0 bottom-0" />
     </header>

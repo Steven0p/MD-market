@@ -39,7 +39,7 @@ function DenominationCounter({
           <input
             inputMode="numeric"
             aria-label={`${currency} ${money(d)}`}
-            className="h-10 w-20 rounded-lg border border-slate-300 px-2 text-right font-mono outline-none focus:border-brand-500"
+            className="h-10 w-20 min-w-0 rounded-lg border border-slate-300 px-2 text-right font-mono outline-none focus:border-brand-500"
             value={counts[d] ? String(counts[d]) : ''}
             onFocus={(e) => e.target.select()}
             onChange={(e) => onCount(d, Number(e.target.value.replace(/\D/g, '').slice(0, 5)) || 0)}
@@ -115,11 +115,11 @@ export function CloseSessionScreen() {
     return (
       <div className="flex h-full flex-col">
         <TopBar />
-        <main className="flex flex-1 justify-center overflow-auto p-6">
+        <main className="flex flex-1 justify-center overflow-auto p-3 sm:p-6">
           <div className="w-full max-w-md space-y-4">
             {(diff !== 0 || diffUsd !== 0) && <Alert tone="warn">{t('session.differenceWarning')}</Alert>}
             {pending > 0 && <Alert tone="info">{t('session.unsynced', { n: pending })}</Alert>}
-            <div className="rounded-2xl bg-white p-5 shadow">
+            <div className="rounded-2xl bg-white p-4 shadow sm:p-5">
               <TicketView ticket={report} />
             </div>
             <div className="grid grid-cols-2 gap-2">
@@ -137,17 +137,19 @@ export function CloseSessionScreen() {
 
   return (
     <div className="flex h-full flex-col">
-      <TopBar>
-        <Button size="sm" variant="ghost" onClick={() => goto('pos')}>
-          <Icon name="arrow-left" /> {t('common.back')}
-        </Button>
-      </TopBar>
-      <main className="flex-1 overflow-auto p-6">
+      <TopBar
+        pinned={
+          <Button size="sm" variant="ghost" aria-label={t('common.back')} onClick={() => goto('pos')}>
+            <Icon name="arrow-left" /> <span className="max-sm:hidden">{t('common.back')}</span>
+          </Button>
+        }
+      />
+      <main className="flex-1 overflow-auto p-3 sm:p-6">
         <div className="mx-auto max-w-5xl">
           <h1 className="text-2xl font-bold">{t('session.closeTitle')}</h1>
           <p className="mb-5 text-slate-500">{t('session.closeHint')}</p>
-          <div className={cx('grid gap-6', settings.usdEnabled ? 'lg:grid-cols-3' : 'lg:grid-cols-2')}>
-            <section className="rounded-2xl bg-white p-5 shadow">
+          <div className={cx('grid grid-cols-1 gap-3 sm:gap-6', settings.usdEnabled ? 'md:grid-cols-2 lg:grid-cols-3' : 'md:grid-cols-2')}>
+            <section className="rounded-2xl bg-white p-4 shadow sm:p-5">
               <h2 className="mb-3 font-bold">{t('session.countByBill')} · HTG</h2>
               <DenominationCounter
                 currency="HTG"
@@ -163,7 +165,7 @@ export function CloseSessionScreen() {
               </div>
             </section>
             {settings.usdEnabled && (
-              <section className="rounded-2xl bg-white p-5 shadow">
+              <section className="rounded-2xl bg-white p-4 shadow sm:p-5">
                 <h2 className="mb-3 font-bold">{t('session.countByBill')} · USD</h2>
                 <DenominationCounter
                   currency="USD"
@@ -179,7 +181,7 @@ export function CloseSessionScreen() {
                 </div>
               </section>
             )}
-            <section className="space-y-3 rounded-2xl bg-white p-5 shadow">
+            <section className="space-y-3 rounded-2xl bg-white p-4 shadow sm:p-5">
               {summary ? (
                 <dl className="space-y-1">
                   <div className="flex justify-between">

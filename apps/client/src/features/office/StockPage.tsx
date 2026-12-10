@@ -195,7 +195,7 @@ function MovesDialog({ row, onClose, onMoved }: { row: StockRow; onClose: () => 
 
   return (
     <Modal wide title={`${t('office.stock.moves')} · ${row.name}`} onClose={onClose}>
-      <div className="mb-4 flex items-center gap-4 rounded-xl bg-slate-50 px-4 py-3">
+      <div className="mb-4 flex flex-wrap items-center gap-x-4 rounded-xl bg-slate-50 px-4 py-3">
         <span className="text-slate-500">{t('office.product.stock')}</span>
         <span className="font-mono text-2xl font-bold">{current}</span>
       </div>
@@ -434,15 +434,15 @@ function CountSheet({ onDone }: { onDone: (inventoryId: string | null) => void }
         })}
       </DataTable>
 
-      <div className="sticky bottom-0 mt-4 flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-lg">
-        <div className="text-sm">
+      <div className="sticky bottom-0 mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-lg sm:items-end sm:p-4">
+        <div className="text-sm max-sm:order-1 max-sm:flex-1">
           <div>{t('office.inventory.countedLines', { n: plan.counts.length, total: all.length })}</div>
           <div className="font-semibold text-amber-700">{t('office.inventory.differences', { n: plan.differences })}</div>
         </div>
-        <div className="min-w-60 flex-1">
+        <div className="min-w-60 flex-1 max-sm:w-full max-sm:flex-none short:hidden">
           <TextInput placeholder={t('office.note')} value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />
         </div>
-        <Button variant="primary" size="lg" disabled={plan.counts.length === 0 || busy} onClick={() => setConfirming(true)}>
+        <Button variant="primary" size="lg" className="max-sm:order-2 max-sm:h-12 max-sm:px-4 max-sm:text-base" disabled={plan.counts.length === 0 || busy} onClick={() => setConfirming(true)}>
           {t('office.inventory.validate')}
         </Button>
       </div>

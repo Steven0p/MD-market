@@ -6,6 +6,7 @@ import { createUser, listUsers, updateUser, type User, type UserPatch } from '..
 import { useMutation, useRemote } from '../../office/hooks.ts';
 import { changedFields } from '../../office/logic.ts';
 import { Badge, Checkbox, DataTable, ErrorBox, PageHeader, Select, td, Toolbar } from '../../office/ui.tsx';
+import { finePointer } from '../../lib/pointer.ts';
 import { useApp } from '../../state/app.ts';
 import { Alert, Button, cx, Field, Modal, TextInput } from '../../ui/kit.tsx';
 import { Icon } from '../../ui/Icon.tsx';
@@ -129,7 +130,7 @@ function UserDialog({ user, onClose, onSaved }: { user: User | null; onClose: ()
         }}
       >
         <Field label={`${t('customer.name')} *`}>
-          <TextInput autoFocus value={form.name} maxLength={100} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+          <TextInput autoFocus={finePointer()} value={form.name} maxLength={100} onChange={(e) => setForm({ ...form, name: e.target.value })} />
         </Field>
         <Field label={`${t('login.email')} *`}>
           <TextInput type="email" autoComplete="off" value={form.email} maxLength={200} onChange={(e) => setForm({ ...form, email: e.target.value })} />
