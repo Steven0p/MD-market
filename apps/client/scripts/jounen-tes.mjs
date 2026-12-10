@@ -73,6 +73,7 @@ async function sell(kind) {
 
 try {
   await page.goto(BASE);
+  await page.getByRole('button', { name: 'Nouvo kès (admin)' }).click();
   await page.getByLabel('Email administratè').fill('admin@mdmarket.ht');
   await page.getByLabel('Modpas').fill(PASSWORD);
   await page.getByLabel('Non kès la (egz. Kès 1)').fill(DEVICE);

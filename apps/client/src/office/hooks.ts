@@ -65,6 +65,7 @@ export function useRemote<T>(load: (s: UserSession) => Promise<T>, deps: Depende
 /**
  * Runs a write. `affectsRegister` pulls the change to this register right away
  * (catalogue, users, settings, stock), instead of waiting for the next sync tick.
+ * Without a register it refreshes what the screens keep in memory.
  */
 export function useMutation() {
   const office = useApp((s) => s.office);
@@ -78,7 +79,7 @@ export function useMutation() {
       setError(null);
       try {
         const result = await fn(office);
-        if (options.affectsRegister) void useApp.getState().engine?.syncNow();
+        if (options.affectsRegister) useApp.getState().officeChanged();
         return result;
       } catch (err) {
         noteExpiry(err);
@@ -103,9 +104,17 @@ export function useDebounced<T>(value: T, ms = 300): T {
   return v;
 }
 
-/** Names of every product this register knows, active or not (for purchase and inventory lines). */
+/** Names of every product, active or not (for purchase and inventory lines). Loads them if this device is not a register. */
 export function useProductNames(): Map<string, string> {
   const db = useApp((s) => s.db);
+  const registered = useApp((s) => s.device !== null);
+  const names = useApp((s) => s.productNames);
+  const version = useApp((s) => s.officeVersion);
+  const load = useApp((s) => s.loadOfficeCatalogue);
+  useEffect(() => {
+    load().catch(noteExpiry);
+  }, [load, version]);
   const rows = useLiveQuery(() => db.products.toArray(), [db]);
+  if (!registered) return names;
   return new Map((rows ?? []).map((p) => [p.id, p.name]));
 }

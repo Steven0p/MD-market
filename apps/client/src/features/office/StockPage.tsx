@@ -259,6 +259,7 @@ function MovesDialog({ row, onClose, onMoved }: { row: StockRow; onClose: () => 
 
 function Inventories() {
   const t = useT();
+  useProductNames(); // loaded before the dialog needs them
   const timezone = useApp((s) => s.settings.timezone);
   const [page, setPage] = useState(1);
   const [counting, setCounting] = useState(false);

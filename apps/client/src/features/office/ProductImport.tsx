@@ -115,7 +115,7 @@ export function ProductImportDialog({ categories, onClose, onDone }: { categorie
     const { result, complete, sent } = await send(step.parsed.rows, false);
     setStage(null);
     if (sent === 0) return; // nothing written: the error shows in the preview
-    void useApp.getState().engine?.syncNow();
+    useApp.getState().officeChanged();
     setFilter('error');
     setStep({ kind: 'done', parsed: step.parsed, result, partial: !complete });
   };

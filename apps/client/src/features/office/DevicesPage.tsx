@@ -36,7 +36,7 @@ export function DevicesPage() {
       <Toolbar>
         <p className="text-sm text-slate-500">{t('office.device.inactiveHint')}</p>
       </Toolbar>
-      {vault && (
+      {vault && thisDeviceId && (
         <div className="mb-3">
           <Alert tone={vault.strong ? 'ok' : 'warn'}>
             <span data-testid="vault-info">

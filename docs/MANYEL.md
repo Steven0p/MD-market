@@ -45,6 +45,17 @@ Sistèm nan adapte poukont li ak gwosè ekran an. Sou yon telefòn oswa yon ti t
 - nan Jesyon, seksyon yo sou yon liy anlè: glise l ak dwèt ou pou wè rès yo. Chak liy tablo a parèt tankou yon
   ti kat.
 
+### Konekte nan Jesyon san konfigire yon kès
+
+Administratè a, pwopriyetè a ak manadjè yo ka konekte sou nenpòt aparèy (telefòn, tablèt, òdinatè) ak **Email** ak
+**Modpas** yo sèlman. Pa gen non kès ni prefiks pou antre:
+
+1. Louvri adrès magazen an (oswa aplikasyon an; nan ka sa a, antre **Adrès sèvè a** premye fwa a sèlman).
+2. Rete sou **Jesyon**, antre email ak modpas ou, epi peze **Konekte**.
+
+Ou jwenn menm seksyon ou gen dwa wè yo. Fò gen entènèt, epi ou pa ka vann: pou vann, administratè a dwe anrejistre
+aparèy la kòm yon kès ([3.3](#33-aparèy-kès-yo)). Kont kesye pa ka konekte konsa. Lè ou fini, peze **Dekonekte**.
+
 ### Kès la mache menm san entènèt
 
 Chak vant sove sou aparèy la anvan tout bagay. Si entènèt la koupe, kontinye vann nòmalman: ba anlè a ap

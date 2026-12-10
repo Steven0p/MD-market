@@ -49,6 +49,7 @@ export function PurchasesPage() {
 
 function PurchaseList() {
   const t = useT();
+  useProductNames(); // loaded before the dialogs need them
   const timezone = useApp((s) => s.settings.timezone);
   const [status, setStatus] = useState<PurchaseStatus | ''>('');
   const [supplierId, setSupplierId] = useState('');

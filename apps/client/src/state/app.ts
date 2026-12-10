@@ -7,8 +7,10 @@ import { setFileSaver } from '../lib/files.ts';
 import { nativeBridge } from '../lib/native.ts';
 import { DEFAULT_PRINTER, type PrinterConfig } from '../lib/printers.ts';
 import { Vault, type VaultInfo } from '../lib/vault.ts';
-import type { UserSession } from '../lib/user-session.ts';
+import { UserSession } from '../lib/user-session.ts';
+import { listCategories } from '../office/api.ts';
 import { hasOfficeAccess } from '../office/sections.ts';
+import { loadAllProducts, loadOfficeBasics } from '../office/standalone.ts';
 import { getCartSnapshot, useCart } from '../pos/cart.ts';
 import { buildCatalogue, type Catalogue } from '../pos/catalogue.ts';
 import { type Actor, localStockLevels, pendingCustomerDeltas } from '../pos/operations.ts';
@@ -44,6 +46,13 @@ interface AppState {
    * secret is unreadable and the register must be connected again with a new secret.
    */
   recovery: Pick<DeviceConfig, 'serverUrl' | 'deviceId' | 'name'> | null;
+  /** Back-office without a register on this device (office/standalone.ts): what to prefill… */
+  serverUrl: string;
+  officeEmail: string;
+  /** …and the products, read again when a write makes `officeVersion` move past `catalogueVersion`. */
+  productNames: Map<string, string>;
+  officeVersion: number;
+  catalogueVersion: number;
 
   boot(): Promise<void>;
   setPrinter(printer: PrinterConfig): Promise<void>;
@@ -52,6 +61,15 @@ interface AppState {
   login(user: Pick<LocalUser, 'id' | 'name' | 'role'>, office?: UserSession | null): void;
   lock(): void;
   setOffice(office: UserSession | null): void;
+  /**
+   * Opens the back-office on a device that is not a register: no register name nor sale prefix.
+   * False for an account that only sells (it needs a register).
+   */
+  openOffice(serverUrl: string, email: string, password: string): Promise<boolean>;
+  /** After a back-office write: brings it to this register, or refreshes what the screens read. */
+  officeChanged(): void;
+  /** Without a register, the products come from the API (once, then after each write). */
+  loadOfficeCatalogue(): Promise<void>;
   /** Back to the register (or to the login screen for someone who cannot sell). */
   leaveOffice(): void;
   setSession(session: LocalSession | null): void;
@@ -74,6 +92,7 @@ function routeFor(user: Actor | null, session: LocalSession | null): Phase {
 
 let cartSaveTimer: ReturnType<typeof setTimeout> | undefined;
 let booting: Promise<void> | null = null;
+let catalogueLoad: Promise<void> | null = null;
 
 export const useApp = create<AppState>((set, get) => ({
   phase: 'boot',
@@ -94,6 +113,11 @@ export const useApp = create<AppState>((set, get) => ({
   printer: DEFAULT_PRINTER,
   vault: null,
   recovery: null,
+  serverUrl: '',
+  officeEmail: '',
+  productNames: new Map(),
+  officeVersion: 0,
+  catalogueVersion: -1,
 
   boot() {
     // Idempotent: React StrictMode runs effects twice in development.
@@ -124,7 +148,7 @@ export const useApp = create<AppState>((set, get) => ({
       if (lost || (stored && !device)) await forgetSealedData(db);
       await protectLocalData(db);
 
-      if (!stored) return set({ phase: 'setup' });
+      if (!stored) return set({ phase: 'setup', serverUrl: (await db.getMeta('serverUrl')) ?? '' });
       if (!device) return set({ phase: 'setup', recovery: { serverUrl: stored.serverUrl, deviceId: stored.deviceId, name: stored.name } });
       await get().configureDevice(device);
     })();
@@ -168,16 +192,71 @@ export const useApp = create<AppState>((set, get) => ({
 
   lock() {
     void get().office?.logout();
-    set({ user: null, office: null, phase: 'login' });
+    if (get().device) return set({ user: null, office: null, phase: 'login' });
+    // No register here: back to the first screen, without the store's data.
+    set({ user: null, office: null, phase: 'setup', users: [], catalogue: buildCatalogue([], []), productNames: new Map(), catalogueVersion: -1 });
   },
 
   setOffice(office) {
     set({ office });
   },
 
+  async openOffice(serverUrl, email, password) {
+    const api = new ApiClient(serverUrl);
+    const office = await UserSession.login(api, email, password);
+    const { id, name, role } = office.user;
+    if (!hasOfficeAccess(role)) {
+      void office.logout();
+      return false;
+    }
+    await db.setMeta('serverUrl', serverUrl);
+    // The defaults do until the next write if the server stops answering right now.
+    const basics = await loadOfficeBasics(office).catch(() => null);
+    set({
+      api,
+      serverUrl,
+      officeEmail: office.user.email,
+      user: { id, name, role },
+      office,
+      ...(basics && { users: basics.users, settings: { ...DEFAULT_SETTINGS, ...basics.settings } }),
+      catalogueVersion: -1,
+      phase: 'office',
+    });
+    return true;
+  },
+
+  officeChanged() {
+    const { engine, office } = get();
+    if (engine) return void engine.syncNow();
+    if (!office) return;
+    set((s) => ({ officeVersion: s.officeVersion + 1 }));
+    loadOfficeBasics(office)
+      .then(({ users, settings }) => get().office === office && set({ users, settings: { ...DEFAULT_SETTINGS, ...settings } }))
+      .catch(() => undefined); // the screens show their own errors
+  },
+
+  loadOfficeCatalogue() {
+    const { office, device, officeVersion, catalogueVersion } = get();
+    if (!office || device || catalogueVersion === officeVersion) return Promise.resolve();
+    catalogueLoad ??= (async () => {
+      try {
+        const [products, categories] = await Promise.all([loadAllProducts(office), listCategories(office)]);
+        if (get().office !== office) return; // signed out meanwhile
+        set({
+          catalogue: buildCatalogue(products, categories.map((c) => ({ ...c, version: 0 }))),
+          productNames: new Map(products.map((p) => [p.id, p.name])),
+          catalogueVersion: officeVersion,
+        });
+      } finally {
+        catalogueLoad = null;
+      }
+    })();
+    return catalogueLoad;
+  },
+
   leaveOffice() {
-    const { user, session } = get();
-    if (user && can(user.role, 'sale.create')) set({ phase: routeFor(user, session) });
+    const { user, session, device } = get();
+    if (user && device && can(user.role, 'sale.create')) set({ phase: routeFor(user, session) });
     else get().lock();
   },
 

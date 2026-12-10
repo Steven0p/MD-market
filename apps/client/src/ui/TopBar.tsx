@@ -117,8 +117,7 @@ export function TopBar({ children, pinned }: { children?: ReactNode; pinned?: Re
       <div className="min-w-0">
         <div className="truncate text-base font-bold leading-tight text-slate-900 sm:text-lg">{settings.storeName}</div>
         <div className="truncate text-xs text-slate-500">
-          {device?.name}
-          {user && ` · ${user.name}`}
+          {[device?.name, user?.name].filter(Boolean).join(' · ')}
         </div>
       </div>
       <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2 lg:max-xl:gap-0.5 lg:max-xl:[&_button]:px-2">
@@ -139,7 +138,8 @@ export function TopBar({ children, pinned }: { children?: ReactNode; pinned?: Re
             <LangSwitch />
           </div>
         </div>
-        <SyncBadge />
+        {/* Nothing to sync on a device used for the back-office only. */}
+        {device && <SyncBadge />}
         {menu && (
           <Button
             size="sm"

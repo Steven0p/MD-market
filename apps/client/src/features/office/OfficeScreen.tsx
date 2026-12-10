@@ -28,7 +28,8 @@ function OfficeLogin() {
   const api = useApp((s) => s.api);
   const device = useApp((s) => s.device);
   const setOffice = useApp((s) => s.setOffice);
-  const known = users.find((u) => u.id === user.id)?.email ?? '';
+  const officeEmail = useApp((s) => s.officeEmail);
+  const known = users.find((u) => u.id === user.id)?.email ?? (device ? '' : officeEmail);
   const [email, setEmail] = useState(known);
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -96,7 +97,8 @@ export function OfficeScreen() {
     setSection(next.section);
     setTarget((t) => ({ tab: next.tab, visit: t.visit + 1 }));
   };
-  const canSell = can(user.role, 'sale.create');
+  // Selling needs a register on this device.
+  const canSell = useApp((s) => s.device !== null) && can(user.role, 'sale.create');
   // Under 1024 px the sections are a strip that scrolls sideways: keep the current one in view.
   const current = useRef<HTMLButtonElement>(null);
   useEffect(() => current.current?.scrollIntoView({ block: 'nearest', inline: 'center' }), [section, office]);

@@ -32,7 +32,9 @@ Kont seed yo: `admin@ | owner@ | manager@ | kesye1@ | kesye2@mdmarket.ht`, modpa
 
 **Ekran jesyon**: yon manadjè oswa pwopriyetè konekte ak PIN li, peze bouton **Jesyon** sou kès la epi antre modpas li
 yon fwa (pwodwi ak pri, stock ak envantè, achte, kliyan, rapò; benefis ak journal pou pwopriyetè). Admin lan
-konekte ak **email ak modpas** epi li ateri nan Itilizatè, Aparèy, Journal ak Paramèt. Chanjman yo rive sou kès
+konekte ak **email ak modpas** epi li ateri nan Itilizatè, Aparèy, Journal ak Paramèt. Sou yon aparèy ki pa yon kès,
+admin, pwopriyetè ak manadjè konekte dirèk nan onglè **Jesyon** premye ekran an (`state/app.ts` → `openOffice`):
+pa gen non kès ni prefiks. Chanjman yo rive sou kès
 yo touswit.
 
 **Enpòte pwodwi**: Jesyon → Pwodwi ak pri → **Enpòte**. Chwazi yon fichye Excel (`.xlsx`) oswa CSV (oswa telechaje

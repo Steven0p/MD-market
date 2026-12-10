@@ -115,14 +115,17 @@ export function AuditPage() {
             </option>
           ))}
         </Select>
-        <Select value={userId} onChange={(e) => reset(setUserId)(e.target.value)} aria-label={t('office.audit.user')}>
-          <option value="">{t('office.audit.allUsers')}</option>
-          {users.map((u) => (
-            <option key={u.id} value={u.id}>
-              {u.name}
-            </option>
-          ))}
-        </Select>
+        {/* Unknown to the owner on a device that is not a register. */}
+        {users.length > 0 && (
+          <Select value={userId} onChange={(e) => reset(setUserId)(e.target.value)} aria-label={t('office.audit.user')}>
+            <option value="">{t('office.audit.allUsers')}</option>
+            {users.map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.name}
+              </option>
+            ))}
+          </Select>
+        )}
       </Toolbar>
       <ErrorBox error={log.error} onRetry={log.reload} />
       <DataTable

@@ -194,6 +194,8 @@ export interface LocalSession {
 /** Typed key/value settings stored on the device. */
 export interface MetaValues {
   device: DeviceConfig;
+  /** Server of a device used for the back-office only (no register on it). */
+  serverUrl: string;
   cursor: number;
   settings: Settings;
   session: LocalSession | null;

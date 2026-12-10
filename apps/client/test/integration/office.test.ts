@@ -17,9 +17,11 @@ import { addProduct, emptyCart } from '../../src/pos/cart.ts';
 import { completeSale, openCashSession } from '../../src/pos/operations.ts';
 import { makePayment } from '../../src/pos/payment.ts';
 import { SyncEngine } from '../../src/sync/engine.ts';
+import { useApp } from '../../src/state/app.ts';
 
 let env: TestEnv;
 let api: ApiClient;
+let baseUrl: string;
 let manager: UserSession;
 let owner: UserSession;
 let admin: UserSession;
@@ -28,7 +30,7 @@ const today = () => presetRange('today', new Date(), DEFAULT_SETTINGS.timezone);
 beforeAll(async () => {
   env = await setup();
   await env.app.listen({ port: 0, host: '127.0.0.1' });
-  const baseUrl = `http://127.0.0.1:${(env.app.server.address() as AddressInfo).port}`;
+  baseUrl = `http://127.0.0.1:${(env.app.server.address() as AddressInfo).port}`;
   api = new ApiClient(baseUrl, { deviceId: env.device.id, secret: env.device.secret });
   manager = await UserSession.login(api, 'manager@test.ht', PASSWORD, env.device.id);
   owner = await UserSession.login(api, 'owner@test.ht', PASSWORD);
@@ -220,5 +222,69 @@ describe('back-office ⇄ server', () => {
 
     await session.logout();
     await expect(office.listCategories(session)).rejects.toBeInstanceOf(SessionExpiredError);
+  });
+});
+
+describe('back-office on a device that is not a register', () => {
+  const app = () => useApp.getState();
+
+  it.each(['admin', 'owner', 'manager'] as const)('%s signs in with email and password only', async (role) => {
+    const before = (await office.listDevices(admin)).length;
+    expect(await app().openOffice(baseUrl, `${role}@test.ht`, PASSWORD)).toBe(true);
+    expect(app()).toMatchObject({ phase: 'office', device: null, engine: null, user: { role } });
+    expect(app().settings.storeName).toBe((await office.getSettings(admin)).storeName);
+    // Only the admin may read the list of people.
+    expect(app().users.length > 0).toBe(role === 'admin');
+    expect((await office.listDevices(admin)).length).toBe(before);
+    expect(await app().db.getMeta('device')).toBeUndefined();
+
+    // Signing out (or the inactivity lock) goes back to the first screen, with the address and email kept.
+    app().lock();
+    expect(app()).toMatchObject({ phase: 'setup', user: null, office: null, users: [], serverUrl: baseUrl, officeEmail: `${role}@test.ht` });
+    expect(app().productNames.size).toBe(0);
+    expect(await app().db.getMeta('serverUrl')).toBe(baseUrl);
+  });
+
+  it('sends a cashier to a register, and refuses a wrong password', async () => {
+    expect(await app().openOffice(baseUrl, 'cashier@test.ht', PASSWORD)).toBe(false);
+    expect(app()).toMatchObject({ user: null, office: null });
+    await expect(app().openOffice(baseUrl, 'owner@test.ht', 'pa-bon-ditou')).rejects.toMatchObject({ status: 401 });
+    expect(app().user).toBeNull();
+  });
+
+  it('knows every product without a register, and reads them again after a write', async () => {
+    await app().openOffice(baseUrl, 'manager@test.ht', PASSWORD);
+    await app().loadOfficeCatalogue();
+    const session = app().office!;
+    expect(app().productNames.size).toBe((await office.listProducts(session, {})).total);
+
+    const product = await office.createProduct(session, {
+      name: 'Luil Gourmet 1L', barcode: '7469990777', sku: null, categoryId: null,
+      salePrice: 30_000, costPrice: 25_000, taxRate: 1000, minStock: 0, quickKey: false, active: true,
+    });
+    await app().loadOfficeCatalogue();
+    expect(app().productNames.has(product.id)).toBe(false); // already loaded, no write announced
+    app().officeChanged();
+    await app().loadOfficeCatalogue();
+    expect(app().productNames.get(product.id)).toBe('Luil Gourmet 1L');
+    expect(app().catalogue.byCode('7469990777')?.id).toBe(product.id);
+
+    // Nothing stays on a device that is not a register, and there is no till to go back to.
+    expect(await app().db.products.count()).toBe(0);
+    app().leaveOffice();
+    expect(app()).toMatchObject({ phase: 'setup', user: null });
+  });
+
+  it('a purchase order from there works like one from a register', async () => {
+    await app().openOffice(baseUrl, 'owner@test.ht', PASSWORD);
+    const session = app().office!;
+    const supplier = await office.createSupplier(session, { name: 'Depo Delmas', phone: null, email: null, address: null });
+    const [product] = (await office.listProducts(session, {})).items;
+    const purchase = await office.createPurchase(session, {
+      id: newId(), supplierId: supplier.id, note: null, items: [{ productId: product!.id, qty: 4, unitCost: 1_000, expiryDate: null }],
+    });
+    const received = await office.receivePurchase(session, purchase.id, []);
+    expect(received.status).toBe('received');
+    app().lock();
   });
 });

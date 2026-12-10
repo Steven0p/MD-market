@@ -8,18 +8,24 @@ import { BrandLogo, BrandStripe } from '../../ui/Brand.tsx';
 import { LangSwitch } from '../../ui/TopBar.tsx';
 import { Alert, Button, cx, Field, TextInput } from '../../ui/kit.tsx';
 
-/** First run on a register (SPEC §9.1): point it at the server and register it as a device. */
+/**
+ * First screen of a device (SPEC §9.1). The admin, the owner and the managers sign in to the back-office
+ * with email and password only; naming a register and its sale prefix is for a device that sells.
+ */
 export function SetupScreen() {
   const t = useT();
   const configureDevice = useApp((s) => s.configureDevice);
+  const openOffice = useApp((s) => s.openOffice);
+  const known = useApp((s) => s.serverUrl);
+  const officeEmail = useApp((s) => s.officeEmail);
   // Vault key lost (SPEC §10.1): same register, same id, a new secret from the admin.
   const recovery = useApp((s) => s.recovery);
-  const [serverUrl, setServerUrl] = useState(recovery?.serverUrl ?? '');
-  const [mode, setMode] = useState<'new' | 'existing'>(recovery ? 'existing' : 'new');
+  const [serverUrl, setServerUrl] = useState(recovery?.serverUrl ?? known);
+  const [mode, setMode] = useState<'office' | 'new' | 'existing'>(recovery ? 'existing' : 'office');
   const [health, setHealth] = useState<'ok' | 'down' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [form, setForm] = useState({ email: '', password: '', name: '', prefix: '', deviceId: recovery?.deviceId ?? '', secret: '' });
+  const [form, setForm] = useState({ email: officeEmail, password: '', name: '', prefix: '', deviceId: recovery?.deviceId ?? '', secret: '' });
   const update = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value });
 
   const describe = (err: unknown) =>
@@ -38,6 +44,10 @@ export function SetupScreen() {
     setBusy(true);
     setError(null);
     try {
+      if (mode === 'office') {
+        if (!(await openOffice(serverUrl, form.email, form.password))) setError(t('setup.needsRegister'));
+        return;
+      }
       const api = new ApiClient(serverUrl);
       if (mode === 'new') {
         const session = await api.request<{ accessToken: string }>('POST', '/auth/login', {
@@ -70,9 +80,11 @@ export function SetupScreen() {
   const serverOk = needsServer ? (native.platform === 'android' ? /^https:\/\/[^\s/]+/ : /^https?:\/\/[^\s/]+/).test(serverUrl) : true;
   const canSubmit =
     serverOk &&
-    (mode === 'new'
-      ? form.email && form.password && form.name.trim() && DEVICE_PREFIX_RE.test(form.prefix.trim().toUpperCase())
-      : form.deviceId.trim() && form.secret.trim());
+    (mode === 'office'
+      ? form.email && form.password
+      : mode === 'new'
+        ? form.email && form.password && form.name.trim() && DEVICE_PREFIX_RE.test(form.prefix.trim().toUpperCase())
+        : form.deviceId.trim() && form.secret.trim());
 
   return (
     <div className="flex min-h-full items-center justify-center bg-slate-100 p-3 sm:p-6">
@@ -83,51 +95,74 @@ export function SetupScreen() {
             <div className="flex items-center gap-4 max-sm:w-full">
               <BrandLogo className="h-20 w-20 shrink-0 sm:h-24 sm:w-24" />
               <div>
-                <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">{t('setup.title')}</h1>
-                <p className="text-slate-500">{t('setup.subtitle')}</p>
+                <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">{t(mode === 'office' ? 'setup.officeTitle' : 'setup.title')}</h1>
+                <p className="text-slate-500">{t(mode === 'office' ? 'setup.officeSubtitle' : 'setup.subtitle')}</p>
               </div>
             </div>
             <LangSwitch />
           </div>
 
-          <div className="space-y-4">
+          <form
+            className="space-y-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (canSubmit && !busy) void submit();
+            }}
+          >
             {recovery && (
               <Alert tone="warn">
                 <span data-testid="vault-recovery">{t('setup.vaultLost', { name: recovery.name })}</span>
               </Alert>
             )}
-            <Field label={t('setup.serverUrl')} hint={t(needsServer ? 'setup.serverHintApp' : 'setup.serverHint')}>
-              <div className="flex gap-2 max-sm:flex-col">
-                <TextInput
-                  placeholder="https://pos.mdmarket.ht"
-                  value={serverUrl}
-                  onChange={(e) => {
-                    setServerUrl(e.target.value.trim());
-                    setHealth(null);
-                  }}
-                />
-                <Button className="shrink-0 whitespace-nowrap" onClick={() => void testConnection()}>
-                  {t('setup.testConnection')}
-                </Button>
-              </div>
-            </Field>
+            {/* On the store's own page the server is already known: one question less to sign in. */}
+            {(needsServer || serverUrl || mode !== 'office') && (
+              <Field label={t('setup.serverUrl')} hint={t(needsServer ? 'setup.serverHintApp' : 'setup.serverHint')}>
+                <div className="flex gap-2 max-sm:flex-col">
+                  <TextInput
+                    placeholder="https://pos.mdmarket.ht"
+                    value={serverUrl}
+                    onChange={(e) => {
+                      setServerUrl(e.target.value.trim());
+                      setHealth(null);
+                    }}
+                  />
+                  <Button className="shrink-0 whitespace-nowrap" onClick={() => void testConnection()}>
+                    {t('setup.testConnection')}
+                  </Button>
+                </div>
+              </Field>
+            )}
             {health === 'ok' && <Alert tone="ok">{t('setup.connected')}</Alert>}
             {health === 'down' && <Alert>{t('setup.unreachable')}</Alert>}
 
-            <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
-              {(['new', 'existing'] as const).map((m) => (
+            <div className="grid gap-1 rounded-xl bg-slate-100 p-1 sm:grid-cols-3">
+              {(['office', 'new', 'existing'] as const).map((m) => (
                 <button
                   key={m}
                   type="button"
-                  onClick={() => setMode(m)}
-                  className={cx('rounded-lg py-2 text-sm font-semibold', mode === m ? 'bg-white shadow' : 'text-slate-600')}
+                  aria-pressed={mode === m}
+                  onClick={() => {
+                    setMode(m);
+                    setError(null);
+                  }}
+                  className={cx('rounded-lg px-2 py-2 text-sm font-semibold', mode === m ? 'bg-white shadow' : 'text-slate-600')}
                 >
-                  {m === 'new' ? t('setup.modeNew') : t('setup.modeExisting')}
+                  {t(m === 'office' ? 'setup.modeOffice' : m === 'new' ? 'setup.modeNew' : 'setup.modeExisting')}
                 </button>
               ))}
             </div>
 
-            {mode === 'new' ? (
+            {mode === 'office' ? (
+              <div className="space-y-4">
+                <Field label={t('login.email')}>
+                  <TextInput type="email" autoComplete="username" value={form.email} onChange={update('email')} />
+                </Field>
+                <Field label={t('login.password')}>
+                  <TextInput type="password" autoComplete="current-password" value={form.password} onChange={update('password')} />
+                </Field>
+                <p className="text-sm text-slate-500">{t('setup.officeHint')}</p>
+              </div>
+            ) : mode === 'new' ? (
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label={t('setup.adminEmail')}>
                   <TextInput type="email" autoComplete="username" value={form.email} onChange={update('email')} />
@@ -154,10 +189,10 @@ export function SetupScreen() {
             )}
 
             {error && <Alert>{error}</Alert>}
-            <Button variant="primary" size="lg" className="w-full" disabled={!canSubmit || busy} onClick={() => void submit()}>
-              {busy ? t('common.loading') : mode === 'new' ? t('setup.register') : t('setup.connect')}
+            <Button type="submit" variant="primary" size="lg" className="w-full" disabled={!canSubmit || busy}>
+              {busy ? t('common.loading') : t(mode === 'office' ? 'login.submit' : mode === 'new' ? 'setup.register' : 'setup.connect')}
             </Button>
-          </div>
+          </form>
         </div>
       </div>
     </div>
