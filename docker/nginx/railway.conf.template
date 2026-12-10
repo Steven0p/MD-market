@@ -59,6 +59,11 @@ server {
 
     # index.html: toujou verifye, pou yon nouvo vèsyon rive sou kès yo.
     location / {
+        # www.<domèn> → <domèn>: done yon kès nan navigatè a mare ak adrès la, kidonk fòk gen yon sèl.
+        # /api pa redirije: yon kès ki konfigire ak www kontinye mache.
+        if ($host ~* "^www\.(?<bare_host>.+)$") {
+            return 301 https://$bare_host$request_uri;
+        }
         include /etc/nginx/snippets/security-headers.conf;
         add_header Cache-Control "no-cache" always;
         try_files $uri $uri/ /index.html;
