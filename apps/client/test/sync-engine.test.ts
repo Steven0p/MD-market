@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { LocalDb } from '../src/db/local.ts';
 import { type ApiClient, ApiError, NetworkError } from '../src/lib/api.ts';
-import { REFUSED_PAUSE_MS, SyncEngine } from '../src/sync/engine.ts';
+import { INCOMPLETE_RETRY_MS, REFUSED_PAUSE_MS, SyncEngine } from '../src/sync/engine.ts';
 import { freshDb, product } from './fixtures.ts';
 
 let db: LocalDb;
@@ -70,6 +70,19 @@ describe('when the server refuses the register', () => {
     expect(engine.state).toMatchObject({ online: false, lastError: null });
   });
 });
+
+it('asks again soon when the server had to cut the answer short, and does not call it done', async () => {
+  let busy = true;
+  const { engine, calls } = engineWith(() => ({ ...page(busy ? 0 : 5, { products: [product()] }), incomplete: busy }));
+  await engine.syncNow();
+  expect(await db.products.count()).toBe(1);
+  expect(engine.state).toMatchObject({ online: true, lastSyncAt: null });
+  busy = false;
+  await new Promise((r) => setTimeout(r, INCOMPLETE_RETRY_MS + 300));
+  expect(calls()).toBe(2);
+  expect(engine.state.lastSyncAt).toBeTruthy();
+  engine.stop();
+}, 10_000);
 
 it('writes nothing once stopped, even with an answer on its way', async () => {
   let reply!: (v: unknown) => void;

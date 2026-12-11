@@ -31,6 +31,8 @@ interface PushResult {
 interface PullResponse {
   cursor: number;
   hasMore: boolean;
+  /** Lists were cut short while the server was busy writing (older servers omit it). */
+  incomplete?: boolean;
   changes: {
     products: LocalProduct[];
     categories: LocalCategory[];
@@ -60,6 +62,8 @@ export const backoffMs = (attempts: number) => Math.min(1000 * 2 ** Math.max(0, 
 /** The server does not know this register (deleted, deactivated, new secret): asking again every few seconds is no use. */
 const REFUSED = new Set(['INVALID_DEVICE_CREDENTIALS', 'DEVICE_DISABLED']);
 export const REFUSED_PAUSE_MS = 5 * 60_000;
+/** Wait before asking again for a pull the server had to cut short. */
+export const INCOMPLETE_RETRY_MS = 3000;
 
 const problemOf = (err: unknown): SyncProblem =>
   err instanceof ApiError
@@ -78,6 +82,7 @@ export class SyncEngine {
   private stopped = false;
   private pausedUntil = 0;
   private timer: ReturnType<typeof setInterval> | undefined;
+  private retryTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly batchSize: number;
   private readonly pullLimit: number;
   private readonly now: () => number;
@@ -133,6 +138,7 @@ export class SyncEngine {
   stop(): void {
     this.stopped = true;
     if (this.timer) clearInterval(this.timer);
+    clearTimeout(this.retryTimer);
     this.timer = undefined;
     globalThis.removeEventListener?.('online', this.onOnline);
   }
@@ -159,12 +165,18 @@ export class SyncEngine {
   private async run(): Promise<void> {
     this.set({ syncing: true });
     try {
+      let complete: boolean;
       do {
         this.again = false;
         await this.pushAll();
-        await this.pullAll();
+        complete = await this.pullAll();
       } while (this.again);
       this.pausedUntil = 0;
+      if (!complete) {
+        this.retryTimer = setTimeout(() => void (this.stopped || this.syncNow()), INCOMPLETE_RETRY_MS);
+        this.set({ online: true, lastError: null });
+        return;
+      }
       const at = new Date(this.now()).toISOString();
       await this.db.setMeta('lastSyncAt', at);
       this.set({ online: true, lastError: null, lastSyncAt: at });
@@ -242,7 +254,9 @@ export class SyncEngine {
     });
   }
 
-  async pullAll(): Promise<void> {
+  /** False when the server could not give everything yet. */
+  async pullAll(): Promise<boolean> {
+    let complete = true;
     let cursor = (await this.db.getMeta('cursor')) ?? 0;
     for (let page = 0; page < 200; page++) {
       const res = await this.api.deviceRequest<PullResponse>('GET', '/sync/pull', {
@@ -250,9 +264,11 @@ export class SyncEngine {
       });
       await this.applyPull(res);
       cursor = res.cursor;
+      complete = !res.incomplete;
       if (!res.hasMore) break;
     }
     await this.options.onPulled?.();
+    return complete;
   }
 
   private async applyPull(res: PullResponse): Promise<void> {

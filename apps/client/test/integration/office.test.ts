@@ -362,8 +362,12 @@ describe('this device as a register', () => {
     expect(app().device?.serverUrl).toBe(baseUrl);
     expect(app().engine).toBe(engine);
     const other = baseUrl.replace('127.0.0.1', 'localhost'); // same server by another name
+    await app().db.setMeta('cursor', 9_999_999); // the old server had counted further
     await app().changeServer(other);
     expect(app().device).toMatchObject({ serverUrl: other, deviceId: created.device.id });
+
+    await app().engine!.syncNow();
+    expect(await app().db.getMeta('cursor')).toBeLessThan(9_999_999);
 
     // Deleted on the server: sync says so, and the register can be removed from the device.
     await app().engine!.syncNow();

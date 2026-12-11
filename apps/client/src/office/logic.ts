@@ -52,6 +52,29 @@ export function planInventory(rows: { productId: string; stock: number }[], cell
   return plan;
 }
 
+/** A count in progress, kept on the device: what was counted, and the stock of each product at that moment. */
+export interface CountDraft {
+  cells: Record<string, string>;
+  base: Record<string, number>;
+  note: string;
+  /** Last change (ISO). */
+  at: string;
+}
+
+export const emptyCount = (): CountDraft => ({ cells: {}, base: {}, note: '', at: '' });
+
+/**
+ * Takes a count up again. A product sold or received since it was counted is taken out: its count says
+ * nothing any more, and validating it would put back on paper what has left the shelf.
+ */
+export function resumeCount<R extends { productId: string; stock: number }>(draft: CountDraft, rows: R[]): { draft: CountDraft; moved: R[] } {
+  const isCounted = (r: R) => (draft.cells[r.productId] ?? '') !== '';
+  const moved = rows.filter((r) => isCounted(r) && draft.base[r.productId] !== r.stock);
+  const gone = new Set(moved.map((r) => r.productId));
+  const keep = <T>(of: Record<string, T>) => Object.fromEntries(Object.entries(of).filter(([id]) => !gone.has(id)));
+  return { draft: { ...draft, cells: keep(draft.cells), base: keep(draft.base) }, moved };
+}
+
 // ---------------------------------------------------------------- dates
 /** YYYY-MM-DD of `date` in the store's time zone. */
 export function isoDay(date: Date, timeZone: string): string {

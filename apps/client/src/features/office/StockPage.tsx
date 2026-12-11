@@ -18,7 +18,7 @@ import {
   type StockRow,
 } from '../../office/api.ts';
 import { useDebounced, useMutation, useProductNames, useRemote } from '../../office/hooks.ts';
-import { emptyToNull, planInventory } from '../../office/logic.ts';
+import { type CountDraft, emptyCount, emptyToNull, planInventory, resumeCount } from '../../office/logic.ts';
 import {
   Badge,
   Checkbox,
@@ -351,20 +351,18 @@ function InventoryDialog({ id, onClose }: { id: string; onClose: () => void }) {
  * device until the same person validates it or starts again.
  */
 const countKey = (userId: string) => `mdmarket.count.${userId}`;
-function loadCount(userId: string): { cells: Record<string, string>; note: string } {
+function loadCount(userId: string): CountDraft {
   try {
-    const saved: unknown = JSON.parse(localStorage.getItem(countKey(userId)) ?? 'null');
-    if (saved && typeof saved === 'object' && 'cells' in saved) {
-      return { cells: saved.cells as Record<string, string>, note: 'note' in saved ? String(saved.note) : '' };
-    }
+    const saved = JSON.parse(localStorage.getItem(countKey(userId)) ?? 'null') as Partial<CountDraft> | null;
+    if (saved?.cells) return { ...emptyCount(), ...saved };
   } catch {
     // unreadable or no storage: start from nothing
   }
-  return { cells: {}, note: '' };
+  return emptyCount();
 }
-function saveCount(userId: string, cells: Record<string, string>, note: string): void {
+function saveCount(userId: string, draft: CountDraft): void {
   try {
-    if (note || Object.values(cells).some((c) => c !== '')) localStorage.setItem(countKey(userId), JSON.stringify({ cells, note }));
+    if (draft.note || Object.values(draft.cells).some((c) => c !== '')) localStorage.setItem(countKey(userId), JSON.stringify(draft));
     else localStorage.removeItem(countKey(userId));
   } catch {
     // no storage: the count lives as long as the screen
@@ -379,12 +377,25 @@ function CountSheet({ onDone }: { onDone: (inventoryId: string | null) => void }
   // Every product: the category only filters what is shown, so what was counted in another one still counts.
   const rows = useRemote((s) => listAllStock(s), []);
   const userId = useApp((s) => s.user?.id ?? '');
-  const [draft] = useState(() => loadCount(userId));
-  const [cells, setCells] = useState(draft.cells);
+  const timezone = useApp((s) => s.settings.timezone);
+  const [count, setCount] = useState(() => loadCount(userId));
+  const { cells, note } = count;
   const [filter, setFilter] = useState('');
-  const [note, setNote] = useState(draft.note);
-  const [resumed, setResumed] = useState(Object.keys(draft.cells).length > 0);
-  useEffect(() => saveCount(userId, cells, note), [userId, cells, note]);
+  // When the count taken up again was last changed, and the products whose stock has moved since.
+  const [resumed, setResumed] = useState(Object.keys(cells).length > 0 ? count.at : null);
+  const [moved, setMoved] = useState<string[]>([]);
+  useEffect(() => saveCount(userId, count), [userId, count]);
+  const checked = useRef(false);
+  useEffect(() => {
+    if (!rows.data || checked.current) return;
+    checked.current = true;
+    const again = resumeCount(count, rows.data);
+    if (again.moved.length === 0) return;
+    setCount(again.draft);
+    setMoved(again.moved.map((r) => r.name));
+  }, [rows.data, count]);
+  const setCell = (id: string, stock: number, value: string) =>
+    setCount((c) => ({ ...c, cells: { ...c.cells, [id]: value }, base: { ...c.base, [id]: stock }, at: new Date().toISOString() }));
   const [confirming, setConfirming] = useState(false);
   const { run, busy, error } = useMutation();
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
@@ -402,7 +413,7 @@ function CountSheet({ onDone }: { onDone: (inventoryId: string | null) => void }
     const id = newId();
     const res = await run((s) => createInventory(s, { id, note: emptyToNull(note), counts: plan.counts }), { affectsRegister: true });
     if (!res) return;
-    saveCount(userId, {}, '');
+    saveCount(userId, emptyCount());
     onDone(id);
   };
 
@@ -424,17 +435,19 @@ function CountSheet({ onDone }: { onDone: (inventoryId: string | null) => void }
       </Toolbar>
       <Alert tone="info">{t('office.inventory.hint')}</Alert>
       <div className="my-3" />
-      {resumed && (
+      {resumed !== null && (
         <div className="mb-3">
           <Alert tone="warn">
             <div className="flex flex-wrap items-center gap-3">
-              <span className="flex-1">{t('office.inventory.resumed')}</span>
+              <span className="min-w-0 flex-1 break-words">
+                {t('office.inventory.resumed', { time: resumed ? formatDateTime(resumed, timezone) : '—' })}
+                {moved.length > 0 && <strong className="mt-1 block">{t('office.inventory.moved', { names: moved.join(', ') })}</strong>}
+              </span>
               <Button
                 size="sm"
                 onClick={() => {
-                  setCells({});
-                  setNote('');
-                  setResumed(false);
+                  setCount(emptyCount());
+                  setResumed(null);
                 }}
               >
                 {t('office.inventory.restart')}
@@ -468,7 +481,7 @@ function CountSheet({ onDone }: { onDone: (inventoryId: string | null) => void }
                   className={cx(fieldClass, 'h-10 w-28 text-right font-mono text-base', plan.invalid.includes(r.productId) && 'border-rose-500')}
                   value={raw}
                   onFocus={(e) => e.target.select()}
-                  onChange={(e) => setCells({ ...cells, [r.productId]: e.target.value.replace(/[^\d]/g, '').slice(0, 7) })}
+                  onChange={(e) => setCell(r.productId, r.stock, e.target.value.replace(/[^\d]/g, '').slice(0, 7))}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === 'ArrowDown') {
                       e.preventDefault();
@@ -494,7 +507,7 @@ function CountSheet({ onDone }: { onDone: (inventoryId: string | null) => void }
           <div className="font-semibold text-amber-700">{t('office.inventory.differences', { n: plan.differences })}</div>
         </div>
         <div className="min-w-60 flex-1 max-sm:w-full max-sm:flex-none short:hidden">
-          <TextInput placeholder={t('office.note')} value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />
+          <TextInput placeholder={t('office.note')} value={note} maxLength={300} onChange={(e) => setCount((c) => ({ ...c, note: e.target.value }))} />
         </div>
         <Button variant="primary" size="lg" className="max-sm:order-2 max-sm:h-12 max-sm:px-4 max-sm:text-base" disabled={plan.counts.length === 0 || busy} onClick={() => setConfirming(true)}>
           {t('office.inventory.validate')}

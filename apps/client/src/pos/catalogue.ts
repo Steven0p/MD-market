@@ -14,6 +14,18 @@ export interface Catalogue {
   search(query: string, options?: { categoryId?: string | null; limit?: number }): LocalProduct[];
 }
 
+/**
+ * What was typed or scanned in the search box: "3*7501234567890" sells 3 of that product.
+ * Something a product is called ("6x330ml") is never read as a quantity.
+ */
+export function readQuery(catalogue: Catalogue, input: string): { qty: number; code: string } {
+  const text = input.trim();
+  const m = text.match(/^(\d{1,5})\s*[*xX]\s*(.+)$/);
+  if (!m || Number(m[1]) === 0) return { qty: 1, code: text };
+  if (catalogue.byCode(text) || catalogue.search(text, { limit: 1 }).length > 0) return { qty: 1, code: text };
+  return { qty: Number(m[1]), code: m[2]!.trim() };
+}
+
 export function buildCatalogue(products: LocalProduct[], categories: LocalCategory[]): Catalogue {
   const active = products.filter((p) => p.active).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
   const codes = new Map<string, LocalProduct>();

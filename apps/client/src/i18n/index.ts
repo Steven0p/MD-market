@@ -23,9 +23,12 @@ interface LangState {
   setDefaultLang: (lang: string) => void;
 }
 
+let picked = savedLang() !== null;
+
 export const useLang = create<LangState>((set) => ({
   lang: savedLang() ?? 'ht',
   setLang: (lang) => {
+    picked = true;
     try {
       localStorage.setItem(STORAGE_KEY, lang);
     } catch {
@@ -34,7 +37,7 @@ export const useLang = create<LangState>((set) => ({
     set({ lang });
   },
   setDefaultLang: (lang) => {
-    if ((lang === 'ht' || lang === 'fr') && !savedLang()) set({ lang });
+    if ((lang === 'ht' || lang === 'fr') && !picked) set({ lang });
   },
 }));
 

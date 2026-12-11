@@ -8,6 +8,7 @@ import { cartTotals, itemCount, useCart } from '../../pos/cart.ts';
 import { htgToUsd } from '../../pos/payment.ts';
 import { useApp } from '../../state/app.ts';
 import { OfficeButton, PrinterButton, TopBar } from '../../ui/TopBar.tsx';
+import { readQuery } from '../../pos/catalogue.ts';
 import { anyModalOpen, Button, cx } from '../../ui/kit.tsx';
 import { DiscountDialog, QtyDialog } from './CartDialogs.tsx';
 import { CustomerDialog } from './CustomerDialog.tsx';
@@ -26,12 +27,6 @@ type Dialog =
   | { kind: 'recent' }
   | { kind: 'refund' }
   | { kind: 'receipt'; sale: LocalSale };
-
-/** "3*7501234567890" sells 3 of the scanned product. */
-function parseScan(input: string): { qty: number; code: string } {
-  const m = input.trim().match(/^(\d{1,5})\s*[*xX]\s*(.+)$/);
-  return m && Number(m[1]) > 0 ? { qty: Number(m[1]), code: m[2]!.trim() } : { qty: 1, code: input.trim() };
-}
 
 const isTypingTarget = (el: EventTarget | null) =>
   el instanceof HTMLElement && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
@@ -57,7 +52,7 @@ export function PosScreen() {
   const searchRef = useRef<HTMLInputElement>(null);
 
   const results = useMemo(() => {
-    if (query.trim()) return catalogue.search(parseScan(query).code, { categoryId });
+    if (query.trim()) return catalogue.search(readQuery(catalogue, query).code, { categoryId });
     if (categoryId) return catalogue.search('', { categoryId });
     return catalogue.quickKeys.length > 0 ? catalogue.quickKeys : catalogue.products.slice(0, 60);
   }, [catalogue, query, categoryId]);
@@ -90,7 +85,7 @@ export function PosScreen() {
   const onSearchEnter = () => {
     const raw = query.trim();
     if (!raw) return;
-    const { qty, code } = parseScan(raw);
+    const { qty, code } = readQuery(catalogue, raw);
     const exact = catalogue.byCode(code);
     if (exact) return addProduct(exact, qty);
     const found = catalogue.search(code, { limit: 2 });
@@ -234,7 +229,7 @@ export function PosScreen() {
                 <button
                   key={p.id}
                   type="button"
-                  onClick={() => addProduct(p, parseScan(query).qty)}
+                  onClick={() => addProduct(p, readQuery(catalogue, query).qty)}
                   className="flex min-h-24 min-w-0 flex-col justify-between rounded-2xl border border-slate-200 bg-white p-3 text-left shadow-sm hover:border-brand-400 active:scale-[0.98]"
                 >
                   <span className="line-clamp-2 break-words font-semibold leading-snug text-slate-900">{p.name}</span>

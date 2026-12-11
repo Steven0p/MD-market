@@ -196,6 +196,9 @@ export const useApp = create<AppState>((set, get) => ({
     if (!device) return;
     const credentials = { deviceId: device.deviceId, secret: device.secret };
     await new ApiClient(serverUrl).request('POST', '/auth/device-token', { body: credentials });
+    // Versions are numbered by each database: a cursor from the old one could hide changes of this one.
+    get().engine?.stop();
+    await db.setMeta('cursor', 0);
     await get().configureDevice({ ...device, serverUrl }, { keepPhase: true });
   },
 
@@ -273,7 +276,7 @@ export const useApp = create<AppState>((set, get) => ({
 
   officeChanged() {
     const { engine, office } = get();
-    if (engine) return void engine.syncNow();
+    if (engine) return void engine.syncNow({ force: true });
     if (!office) return;
     set((s) => ({ officeVersion: s.officeVersion + 1 }));
     loadOfficeBasics(office)

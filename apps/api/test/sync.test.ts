@@ -153,6 +153,9 @@ describe('pull', () => {
       during = (await pull(start)).body;
       expect(during.changes.products.map((p: any) => p.id)).toContain(fast.id);
       expect(during.changes.categories.map((c: any) => c.id)).not.toContain(slowId);
+      // Cut short with nowhere to go: the register is told to ask again, not that it has everything.
+      expect(during.incomplete).toBe(false);
+      expect((await pull(start, 1)).body).toMatchObject({ cursor: start, hasMore: false, incomplete: true });
     });
     const after = await pull(during.cursor);
     expect(after.body.changes.categories.map((c: any) => c.id)).toContain(slowId);

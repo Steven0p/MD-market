@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ApiClient, ApiError } from '../src/lib/api.ts';
 import { SessionExpiredError, type TokenPair, UserSession } from '../src/lib/user-session.ts';
 import { toCsv } from '../src/office/export.ts';
-import { addDays, backupHealth, changedFields, expiryTone, marginPct, parseDecimal, planInventory, presetRange } from '../src/office/logic.ts';
+import { addDays, backupHealth, changedFields, expiryTone, marginPct, parseDecimal, planInventory, presetRange, resumeCount } from '../src/office/logic.ts';
 import { hasOfficeAccess, sectionsFor } from '../src/office/sections.ts';
 
 describe('back-office logic', () => {
@@ -33,6 +33,20 @@ describe('back-office logic', () => {
     ]);
     expect(plan.differences).toBe(1);
     expect(plan.invalid).toEqual(['d']);
+  });
+
+  it('takes a count up again without the products sold since', () => {
+    const rows = [
+      { productId: 'a', stock: 20 },
+      { productId: 'b', stock: 4 },
+      { productId: 'c', stock: 7 },
+    ];
+    const draft = { cells: { a: '20', b: '5', c: '' }, base: { a: 28, b: 4 }, note: 'Etajè 2', at: '2026-12-10T15:00:00Z' };
+    const again = resumeCount(draft, rows);
+    expect(again.moved).toEqual([rows[0]]);
+    expect(again.draft).toEqual({ ...draft, cells: { b: '5', c: '' }, base: { b: 4 } });
+    // Saved before the stock was kept along: nothing says it is still right.
+    expect(resumeCount({ ...draft, base: {} }, rows).draft.cells).toEqual({ c: '' });
   });
 
   it('writes Excel-friendly CSV', () => {

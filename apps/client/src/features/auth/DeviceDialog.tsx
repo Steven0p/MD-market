@@ -6,6 +6,7 @@ import { ApiError, NetworkError } from '../../lib/api.ts';
 import { errorText } from '../../lib/error-text.ts';
 import { nativeBridge } from '../../lib/native.ts';
 import { normalizeServerUrl } from '../../lib/server-url.ts';
+import { UserSession } from '../../lib/user-session.ts';
 import { useApp } from '../../state/app.ts';
 import { Icon } from '../../ui/Icon.tsx';
 import { Alert, Button, Field, Modal, TextInput } from '../../ui/kit.tsx';
@@ -14,7 +15,8 @@ import { ApprovalDialog } from '../pos/ApprovalDialog.tsx';
 /**
  * Which register this device is and which server it talks to: the only way out when the server moved,
  * or when the register was deleted on the server. A manager's PIN first: the new server receives this
- * register's secret, and a removed register cannot sell. (No manager known here yet: nothing to protect.)
+ * register's secret, and a removed register loses what it has not sent. Email and password do as well, for an
+ * admin or where no manager has a PIN. (Nobody known here and nothing to send: nothing to protect.)
  */
 export function DeviceDialog({ onClose }: { onClose: () => void }) {
   const t = useT();
@@ -30,8 +32,10 @@ export function DeviceDialog({ onClose }: { onClose: () => void }) {
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState(false);
-  const guarded = useApp((s) => s.users.some((u) => u.pinHash && can(u.role, 'cash.session.manage')));
-  const [approved, setApproved] = useState(!guarded);
+  const users = useApp((s) => s.users);
+  const hasPin = users.some((u) => u.pinHash && can(u.role, 'cash.session.manage'));
+  const [approved, setApproved] = useState(false);
+  const [byPassword, setByPassword] = useState(false);
 
   const url = normalizeServerUrl(address);
   // In the apps the page does not come from the server, so there is no "same address as this page".
@@ -59,14 +63,23 @@ export function DeviceDialog({ onClose }: { onClose: () => void }) {
     }
   };
 
-  if (!approved) {
+  const open = approved || (users.length === 0 && session === null && unsent === 0);
+  if (!open && unsent === undefined && users.length === 0) return null; // reading the outbox
+  if (!open && (byPassword || !hasPin)) {
+    return <PasswordGate onCancel={onClose} onApproved={() => setApproved(true)} />;
+  }
+  if (!open) {
     return (
       <ApprovalDialog
         permission="cash.session.manage"
         reason={`${t('office.device.thisOne')} · ${device.name}`}
         onCancel={onClose}
         onApproved={() => setApproved(true)}
-      />
+      >
+        <Button variant="ghost" size="sm" className="mt-3 w-full" onClick={() => setByPassword(true)}>
+          {t('login.withPassword')}
+        </Button>
+      </ApprovalDialog>
     );
   }
 
@@ -115,6 +128,55 @@ export function DeviceDialog({ onClose }: { onClose: () => void }) {
           )}
         </div>
       </div>
+    </Modal>
+  );
+}
+
+/** A manager's or an admin's email and password, checked by the server this register talks to now. */
+function PasswordGate({ onApproved, onCancel }: { onApproved: () => void; onCancel: () => void }) {
+  const t = useT();
+  const api = useApp((s) => s.api);
+  const [form, setForm] = useState({ email: '', password: '' });
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const login = await UserSession.login(api, form.email, form.password);
+      void login.logout();
+      const { role } = login.user;
+      if (can(role, 'cash.session.manage') || can(role, 'device.manage')) return onApproved();
+      setError(t('office.forbidden'));
+    } catch (err) {
+      setError(err instanceof NetworkError ? t('setup.unreachable') : errorText(err));
+    }
+    setBusy(false);
+  };
+
+  return (
+    <Modal title={t('approval.title')} onClose={onCancel}>
+      <form
+        className="space-y-4"
+        data-testid="device-password"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!busy) void submit();
+        }}
+      >
+        <p className="text-slate-600">{t('device.passwordHint')}</p>
+        <Field label={t('login.email')}>
+          <TextInput type="email" autoComplete="username" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+        </Field>
+        <Field label={t('login.password')}>
+          <TextInput type="password" autoComplete="current-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+        </Field>
+        {error && <Alert>{error}</Alert>}
+        <Button type="submit" variant="primary" className="w-full" disabled={busy || !form.email || !form.password}>
+          {busy ? t('common.loading') : t('login.submit')}
+        </Button>
+      </form>
     </Modal>
   );
 }

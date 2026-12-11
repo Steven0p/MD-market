@@ -3,7 +3,7 @@ import { parseMoney } from '../src/lib/format.ts';
 import { normalizeServerUrl } from '../src/lib/server-url.ts';
 import { countTotal, HTG_DENOMINATIONS } from '../src/pos/cash-count.ts';
 import { addProduct, cartTotals, discountNeedsApproval, emptyCart, itemCount, removeLine, setLineQty, useCart } from '../src/pos/cart.ts';
-import { buildCatalogue } from '../src/pos/catalogue.ts';
+import { buildCatalogue, readQuery } from '../src/pos/catalogue.ts';
 import { htgToUsd, makePayment, quickCashAmounts, summarizePayments, usdQuickAmounts } from '../src/pos/payment.ts';
 import { product } from './fixtures.ts';
 
@@ -141,6 +141,15 @@ describe('catalogue', () => {
     expect(catalogue.search('kafe').map((p) => p.id)).toEqual([cafe.id]);
   });
 
+  it('reads "3*code" as a quantity, but not a product called "6x330ml"', () => {
+    const cat = buildCatalogue([product({ name: 'Prestige 6x330ml' }), product({ name: 'Prestige 330ml', barcode: '75330' })], []);
+    expect(readQuery(cat, '3*75330')).toEqual({ qty: 3, code: '75330' });
+    expect(readQuery(cat, ' 2 x prestige ')).toEqual({ qty: 2, code: 'prestige' });
+    expect(readQuery(cat, '6x330')).toEqual({ qty: 1, code: '6x330' });
+    expect(readQuery(cat, '0*75330').qty).toBe(1);
+    expect(readQuery(cat, '75330')).toEqual({ qty: 1, code: '75330' });
+  });
+
   it('searches without accents, by every word, within a category', () => {
     expect(catalogue.search('REBO kafé')).toHaveLength(1);
     expect(catalogue.search('', { categoryId: 'c2' }).map((p) => p.id)).toEqual([lwil.id]);
@@ -160,8 +169,11 @@ describe('server address', () => {
     ['10.0.0.5', 'http://10.0.0.5'],
     ['172.20.0.1', 'http://172.20.0.1'],
     ['172.32.0.1', 'https://172.32.0.1'],
+    ['http://mdserver:3000', 'http://mdserver:3000'],
+    ['mdserver:3000', 'http://mdserver:3000'],
+    ['pos.magazen.ht:8443', 'https://pos.magazen.ht:8443'],
   ])('%j → %j', (typed, url) => expect(normalizeServerUrl(typed)).toBe(url));
 
-  it.each(['magazen', 'https://', 'pos magazen.ht', 'ftp://pos.magazen.ht', 'kesye@pos.magazen.ht'])('refuses %j', (typed) =>
+  it.each(['magazen', 'https://', 'pos magazen.ht', 'ftp://pos.magazen.ht', 'kesye@pos.magazen.ht', 'magazen:', 'file://etc/x'])('refuses %j', (typed) =>
     expect(normalizeServerUrl(typed)).toBeNull());
 });

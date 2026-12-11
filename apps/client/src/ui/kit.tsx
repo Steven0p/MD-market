@@ -218,6 +218,7 @@ export function PinPad({
   const [pin, setPin] = useState('');
   const pinRef = useRef(pin);
   pinRef.current = pin;
+  const root = useRef<HTMLDivElement>(null);
 
   const submit = async (value: string, final: boolean) => {
     const ok = await onSubmit(value, final);
@@ -237,6 +238,9 @@ export function PinPad({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Keys belong to the dialog on top: not to a pad left behind it.
+      const top = [...document.querySelectorAll('[data-modal]')].at(-1);
+      if (top && !top.contains(root.current)) return;
       if (/^\d$/.test(e.key)) press(e.key);
       else if (e.key === 'Backspace') setPin((p) => p.slice(0, -1));
       else if (e.key === 'Enter' && pinRef.current.length >= 4) void submit(pinRef.current, true);
@@ -248,7 +252,7 @@ export function PinPad({
   const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', 'back'];
   return (
     // short (phone on its side): the keys beside the dots, so the whole pad fits without scrolling.
-    <div className="mx-auto w-full max-w-72 short:grid short:max-w-xl short:grid-cols-[1fr_17rem] short:items-center short:gap-x-6 short:gap-y-2">
+    <div ref={root} className="mx-auto w-full max-w-72 short:grid short:max-w-xl short:grid-cols-[1fr_17rem] short:items-center short:gap-x-6 short:gap-y-2">
       <div className="short:self-end">
         <div className="mb-4 flex h-12 items-center justify-center gap-3 short:mb-0">
           {Array.from({ length: 6 }, (_, i) => (

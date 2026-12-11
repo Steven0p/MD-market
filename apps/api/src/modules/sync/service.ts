@@ -191,6 +191,8 @@ export async function pull(db: DB, device: DeviceInfo, since: number, limit: num
   // Rows above `settled` are sent now and again next time (idempotent upserts).
   cursor = Math.max(since, Math.min(cursor, settled));
   const hasMore = full.length > 0 && cursor > since;
+  // Cut short with nowhere to resume from (someone is still writing): the register must ask again soon.
+  const incomplete = full.length > 0 && !hasMore;
 
   // Stock levels for products that moved since the cursor.
   const moved = await db
@@ -218,6 +220,7 @@ export async function pull(db: DB, device: DeviceInfo, since: number, limit: num
   return {
     cursor,
     hasMore,
+    incomplete,
     serverTime: new Date().toISOString(),
     changes: {
       products: productRows,

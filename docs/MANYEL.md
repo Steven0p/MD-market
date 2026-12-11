@@ -336,7 +336,8 @@ Lis **Mouvman** an montre tout istorik pwodwi a: vant, retou, achte, envantè, a
 4. **Valide envantè a**. Stock yo ajiste epi chak ajisteman ekri nan journal la. Ou pa ka defèt sa.
 
 Ou ka konte yon kategori apre yon lòt. Si ekran an bloke oswa ou soti anvan ou valide, sa ou te konte a rete sou aparèy
-la: li tounen lè ou louvri **Nouvo envantè** ankò. **Rekòmanse a zewo** efase l.
+la: li tounen lè ou louvri **Nouvo envantè** ankò. Pwodwi ki vann oswa antre depi lè a retire nan konte a: rekonte yo.
+**Rekòmanse a zewo** efase tout.
 
 Konseye: evite vann pwodwi w ap konte yo pandan konte a. Fè yon ti envantè chak semèn sou pwodwi ki vann plis
 yo, ak yon envantè konplè chak mwa.
@@ -445,7 +446,7 @@ ki parèt **yon sèl fwa**: kopye yo. Sou nouvo kès la, chwazi **Mwen gen ID ak
   **Efase** l (oswa retire **Aktif** si li ka tounen). Vant li poko voye yo ap pèdi.
 - **Dènye kontak** montre dènye fwa chak kès pale ak sèvè a.
 - **Sèvè a chanje adrès, oswa kès la efase sou sèvè a:** sou kès la, nan ekran **Ki moun k ap travay?**, peze **Aparèy
-  sa a** epi antre PIN yon manadjè. **Chanje adrès la** verifye nouvo adrès la anvan li pran l. **Retire kès la sou
+  sa a** epi antre PIN yon manadjè (oswa email ak modpas yon manadjè oswa administratè a). **Chanje adrès la** verifye nouvo adrès la anvan li pran l. **Retire kès la sou
   aparèy sa a** mennen w tounen sou premye ekran an, pou anrejistre l ankò. Vant ki poko monte yo ap pèdi: ekran an di
   w konbyen ki genyen.
 

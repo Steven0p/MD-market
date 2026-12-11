@@ -1,5 +1,5 @@
 import { can, type Permission } from '@mdmarket/shared';
-import { useRef, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import type { LocalUser } from '../../db/local.ts';
 import { useT } from '../../i18n/index.ts';
 import { verifyPin } from '../../lib/pin.ts';
@@ -16,11 +16,14 @@ export function ApprovalDialog({
   reason,
   onApproved,
   onCancel,
+  children,
 }: {
   permission: Permission;
   reason: string;
   onApproved: (approver: Actor) => void;
   onCancel: () => void;
+  /** Another way to be allowed, under the PIN pad. */
+  children?: ReactNode;
 }) {
   const t = useT();
   const users = useApp((s) => s.users);
@@ -69,6 +72,7 @@ export function ApprovalDialog({
           <PinPad key={selected.id} onSubmit={tryPin} error={error} />
         </div>
       )}
+      {children}
     </Modal>
   );
 }
