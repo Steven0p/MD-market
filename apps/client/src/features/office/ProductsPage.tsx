@@ -15,12 +15,14 @@ import {
   updateCategory,
   updateProduct,
 } from '../../office/api.ts';
+import type { UserSession } from '../../lib/user-session.ts';
 import { useDebounced, useMutation, useRemote } from '../../office/hooks.ts';
-import { changedFields, emptyToNull, marginPct } from '../../office/logic.ts';
+import { changedFields, emptyToNull, findCategory, marginPct, parseTaxRate } from '../../office/logic.ts';
 import { Badge, Checkbox, DataTable, DeleteDialog, ErrorBox, IntInput, PageHeader, Pager, RowActions, SearchBox, Select, td, tdNum, Toolbar } from '../../office/ui.tsx';
 import { finePointer } from '../../lib/pointer.ts';
 import { useApp } from '../../state/app.ts';
 import { Alert, Button, cx, Field, Modal, MoneyInput, TextInput } from '../../ui/kit.tsx';
+import { ComboBox } from '../../ui/ComboBox.tsx';
 import { Icon } from '../../ui/Icon.tsx';
 import { ProductImportDialog } from './ProductImport.tsx';
 
@@ -143,6 +145,7 @@ export function ProductsPage() {
           product={editing === 'new' ? null : editing}
           categories={categories.data ?? []}
           onClose={() => setEditing(null)}
+          onCategory={categories.reload}
           onSaved={() => {
             setEditing(null);
             products.reload();
@@ -206,11 +209,14 @@ const toInput = (p: Product): ProductInput => ({
 function ProductDialog({
   product,
   categories,
+  onCategory,
   onClose,
   onSaved,
 }: {
   product: Product | null;
   categories: Category[];
+  /** A category was created. */
+  onCategory: () => void;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -221,40 +227,58 @@ function ProductDialog({
     name: product?.name ?? '',
     barcode: product?.barcode ?? '',
     sku: product?.sku ?? '',
-    categoryId: product?.categoryId ?? '',
-    taxRate: product?.taxRate ?? settings.defaultTaxRate,
+    // Typed in percent; left empty, the store's rate.
+    tax: product ? String(product.taxRate / 100) : '',
     quickKey: product?.quickKey ?? false,
     active: product?.active ?? true,
   });
   const [salePrice, setSalePrice] = useState<number | null>(product?.salePrice ?? null);
   const [costPrice, setCostPrice] = useState<number | null>(product?.costPrice ?? 0);
   const [minStock, setMinStock] = useState<number | null>(product?.minStock ?? 0);
+  // What was typed; null = not touched (the category's name may still be on its way).
+  const [typedCategory, setTypedCategory] = useState<string | null>(null);
+  const category = typedCategory ?? categories.find((c) => c.id === product?.categoryId)?.name ?? '';
+  const categoryTyped = category.trim().replace(/\s+/g, ' ');
+  const knownCategory = findCategory(categories, categoryTyped);
 
-  const taxOptions = [...new Set([0, settings.defaultTaxRate, form.taxRate])].sort((a, b) => a - b);
-  const valid = form.name.trim().length > 0 && salePrice !== null && costPrice !== null && minStock !== null;
-  const margin = salePrice !== null && costPrice !== null ? marginPct(salePrice, costPrice, form.taxRate, settings.pricesIncludeTax) : null;
+  const taxRate = form.tax.trim() ? parseTaxRate(form.tax) : settings.defaultTaxRate;
+  const valid = form.name.trim().length > 0 && salePrice !== null && costPrice !== null && minStock !== null && taxRate !== null;
+  const margin = salePrice !== null && costPrice !== null && taxRate !== null ? marginPct(salePrice, costPrice, taxRate, settings.pricesIncludeTax) : null;
+
+  /** The id of the category typed, created if nobody has it yet (looked up again: it may be new from another device). */
+  const ensureCategory = async (s: UserSession): Promise<string | null> => {
+    if (typedCategory === null) return product?.categoryId ?? null;
+    if (!categoryTyped) return null;
+    const known = knownCategory ?? findCategory(await listCategories(s), categoryTyped);
+    if (known) return known.id;
+    const created = await createCategory(s, categoryTyped);
+    onCategory();
+    return created.id;
+  };
 
   const save = async () => {
-    if (!valid) return;
-    const input: ProductInput = {
+    if (!valid || busy) return;
+    const fields: Omit<ProductInput, 'categoryId'> = {
       name: form.name.trim(),
       barcode: emptyToNull(form.barcode),
       sku: emptyToNull(form.sku),
-      categoryId: form.categoryId || null,
       salePrice: salePrice!,
       costPrice: costPrice!,
-      taxRate: form.taxRate,
+      taxRate: taxRate!,
       minStock: minStock!,
       quickKey: form.quickKey,
       active: form.active,
     };
-    if (product) {
-      const patch = changedFields(toInput(product), input);
-      if (Object.keys(patch).length === 0) return onClose();
-      if ((await run((s) => updateProduct(s, product.id, patch), { affectsRegister: true })) !== undefined) onSaved();
-    } else if ((await run((s) => createProduct(s, { id: newId(), ...input }), { affectsRegister: true })) !== undefined) {
-      onSaved();
-    }
+    const saved = await run(
+      async (s) => {
+        const input: ProductInput = { ...fields, categoryId: await ensureCategory(s) };
+        if (!product) return createProduct(s, { id: newId(), ...input });
+        const patch = changedFields(toInput(product), input);
+        return Object.keys(patch).length === 0 ? product : updateProduct(s, product.id, patch);
+      },
+      { affectsRegister: true },
+    );
+    if (saved !== undefined) onSaved();
   };
 
   const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value });
@@ -298,26 +322,34 @@ function ProductDialog({
         <Field label={t('office.product.sku')}>
           <TextInput className="font-mono" value={form.sku} maxLength={50} onChange={set('sku')} />
         </Field>
-        <Field label={t('office.product.category')}>
-          <Select className="w-full" value={form.categoryId} onChange={set('categoryId')}>
-            <option value="">—</option>
-            {categories
-              .filter((c) => c.active || c.id === form.categoryId)
-              .map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-          </Select>
+        <Field label={t('office.product.category')} hint={categoryTyped && !knownCategory ? t('office.product.categoryNew') : undefined}>
+          <ComboBox
+            label={t('office.product.category')}
+            placeholder={t('office.product.categoryPlaceholder')}
+            value={category}
+            maxLength={100}
+            options={categories.filter((c) => c.active).map((c) => c.name)}
+            onChange={setTypedCategory}
+          />
         </Field>
-        <Field label={t('office.product.tax')}>
-          <Select className="w-full" value={form.taxRate} onChange={(e) => setForm({ ...form, taxRate: Number(e.target.value) })}>
-            {taxOptions.map((r) => (
-              <option key={r} value={r}>
-                {pct(r)}
-              </option>
-            ))}
-          </Select>
+        <Field
+          label={t('office.product.tax')}
+          hint={t('office.product.taxHint', { rate: pct(settings.defaultTaxRate) })}
+          error={taxRate === null ? t('office.import.issue.taxRate') : undefined}
+        >
+          <div className="relative">
+            <TextInput
+              className="pr-10 text-right font-mono"
+              inputMode="decimal"
+              autoComplete="off"
+              aria-invalid={taxRate === null}
+              value={form.tax}
+              maxLength={8}
+              onChange={set('tax')}
+              onFocus={(e) => e.target.select()}
+            />
+            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-400">%</span>
+          </div>
         </Field>
         <Field label={`${t('office.product.salePrice')} *`} hint={settings.pricesIncludeTax ? t('pos.taxIncluded') : undefined}>
           <MoneyInput value={salePrice} onChange={setSalePrice} />

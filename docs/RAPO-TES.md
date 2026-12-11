@@ -41,7 +41,7 @@ Yo kouri ak `npm test` nan rasin depo a. Chak fichye tès gen pwòp baz done pa 
 touche done magazen an. Tout tès sèvè yo pase tou sou yon vrè PostgreSQL 17 (`TEST_DATABASE_URL`). Gen yon tès
 sinkwonizasyon (de ekriti an menm tan) ki kouri sou PostgreSQL sèlman: sou PGlite li sote.
 
-Rezilta 11 desanm 2026: **290 tès, 290 pase, 0 echwe.**
+Rezilta 11 desanm 2026: **292 tès, 292 pase, 0 echwe.**
 
 | Pati | Fichye | Tès | Pase |
 |---|---|--:|--:|
@@ -55,7 +55,7 @@ Rezilta 11 desanm 2026: **290 tès, 290 pase, 0 echwe.**
 | | `import` (enpòtasyon pwodwi) | 5 | 5 |
 | | `system` (eta sovgad) | 2 | 2 |
 | Kliyan (`apps/client`) | `logic` (panye, TCA, rabè, peman, monnen, adrès sèvè) | 48 | 48 |
-| | `office` (ekran jesyon) | 14 | 14 |
+| | `office` (ekran jesyon) | 16 | 16 |
 | | `import` (li Excel/CSV) | 10 | 10 |
 | | `operations` (vant lokal, sesyon) | 10 | 10 |
 | | `sync-engine` (sèvè ki refize kès la, rezo koupe) | 5 | 5 |
@@ -66,7 +66,7 @@ Rezilta 11 desanm 2026: **290 tès, 290 pase, 0 echwe.**
 | | `icons` (pa gen emoji) | 2 | 2 |
 | | `effects` (yon ekran pa ka vin blanch akoz Chrome) | 1 | 1 |
 | | Entegrasyon ak vrè sèvè a: `sync`, `office`, `refunds` | 28 | 28 |
-| **Total** | | **290** | **290** |
+| **Total** | | **292** | **292** |
 
 Sa yo kouvri:
 

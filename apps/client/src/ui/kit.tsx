@@ -73,7 +73,9 @@ export function Modal({
     if (!onClose && !onEnter) return;
     const onKey = (e: KeyboardEvent) => {
       if (modalStack.at(-1) !== token) return;
-      if (e.key === 'Escape' && onClose) {
+      // An open list of suggestions (ComboBox) takes Escape first.
+      const listOpen = e.target instanceof Element && e.target.matches('[role=combobox][aria-expanded=true]');
+      if (e.key === 'Escape' && onClose && !listOpen) {
         e.preventDefault();
         e.stopPropagation();
         onClose();
@@ -121,12 +123,16 @@ export function Modal({
 }
 
 // ---------------------------------------------------------------- Fields
-export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+export function Field({ label, hint, error, children }: { label: string; hint?: string; /** Shown instead of the hint. */ error?: string; children: ReactNode }) {
   return (
     <label className="block">
       <span className="mb-1 block text-sm font-medium text-slate-700">{label}</span>
       {children}
-      {hint && <span className="mt-1 block text-xs text-slate-500">{hint}</span>}
+      {error ? (
+        <span className="mt-1 block text-xs font-medium text-rose-700">{error}</span>
+      ) : (
+        hint && <span className="mt-1 block text-xs text-slate-500">{hint}</span>
+      )}
     </label>
   );
 }

@@ -1,4 +1,5 @@
 import { localDateKey, roundDiv } from '@mdmarket/shared';
+import { normalize } from '../lib/format.ts';
 import type { DateRange } from './api.ts';
 
 /** Pure helpers for the back-office screens (tested in test/office.test.ts). */
@@ -26,6 +27,18 @@ export const emptyToNull = (value: string): string | null => {
   const v = value.trim();
   return v ? v : null;
 };
+
+/** TCA typed in percent ("10", "8,5 %") → basis points; null when it is not a rate between 0 and 100 %. */
+export function parseTaxRate(input: string): number | null {
+  const pct = parseDecimal(input.replace('%', ''));
+  return pct === null || pct > 100 ? null : Math.round(pct * 100);
+}
+
+/** The category with this name, whatever the capitals, accents and spaces. */
+export function findCategory<T extends { name: string }>(categories: T[], name: string): T | undefined {
+  const key = (s: string) => normalize(s).replace(/\s+/g, ' ');
+  return categories.find((c) => key(c.name) === key(name));
+}
 
 // ---------------------------------------------------------------- inventory
 export interface CountPlan {

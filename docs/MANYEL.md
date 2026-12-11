@@ -269,8 +269,8 @@ TCA ak stock. Chèche pa non, kòd ba oswa SKU, oswa filtre pa kategori ak estat
 | Pwodwi | Non an jan l ap parèt sou resi a (obligatwa) |
 | Kòd ba | Skane l dirèkteman nan kaz la |
 | SKU (kòd entèn) | Kòd pa w si pwodwi a pa gen kòd ba |
-| Kategori | Pou jwenn li vit sou kès la |
-| TCA | 10 % oswa 0 % |
+| Kategori | Ekri non an, oswa chwazi youn nan lis la. Si l poko egziste, l ap kreye lè w peze **Sove** |
+| TCA | Ekri pousantaj la (egzanp 10 oswa 0). Si w kite l vid, se TCA magazen an (Paramèt) |
 | Pri vant | Obligatwa (ak TCA ladan, si se paramèt magazen an) |
 | Pri achte | Pou kalkile maj ak benefis |
 | Stock minimòm | Anba kantite sa a, pwodwi a parèt nan alèt stock ba |

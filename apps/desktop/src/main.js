@@ -75,7 +75,13 @@ function createWindow() {
       spellcheck: false,
     },
   });
-  win.once('ready-to-show', () => win.show());
+  // The work area counts the taskbar out, except on Wayland: a window as large as the screen would hang
+  // below it. Maximised, the system fits it.
+  const fills = area.width <= 1366 || area.height <= 820;
+  win.once('ready-to-show', () => {
+    if (fills && !KIOSK) win.maximize();
+    win.show();
+  });
   // Never leave the app: links to other sites open in the normal browser.
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//.test(url)) void shell.openExternal(url);

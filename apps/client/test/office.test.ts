@@ -2,10 +2,24 @@ import { describe, expect, it } from 'vitest';
 import { ApiClient, ApiError } from '../src/lib/api.ts';
 import { SessionExpiredError, type TokenPair, UserSession } from '../src/lib/user-session.ts';
 import { toCsv } from '../src/office/export.ts';
-import { addDays, backupHealth, changedFields, expiryTone, marginPct, parseDecimal, planInventory, presetRange, resumeCount } from '../src/office/logic.ts';
+import { addDays, backupHealth, changedFields, expiryTone, findCategory, marginPct, parseDecimal, parseTaxRate, planInventory, presetRange, resumeCount } from '../src/office/logic.ts';
 import { hasOfficeAccess, sectionsFor } from '../src/office/sections.ts';
 
 describe('back-office logic', () => {
+  it('reads a TCA typed in percent', () => {
+    expect(['10', '0', '8,5', '8.25', ' 10 % ', '100'].map(parseTaxRate)).toEqual([1000, 0, 850, 825, 1000, 10_000]);
+    expect(['', 'abc', '-1', '100,1', '1 0'].map(parseTaxRate)).toEqual([null, null, null, null, null]);
+  });
+
+  it('finds a category by its name, whatever the capitals, accents and spaces', () => {
+    const list = [{ name: 'Bwason' }, { name: 'Pwodwi  lakay' }, { name: 'Manje bebè' }];
+    expect(findCategory(list, ' bwason ')?.name).toBe('Bwason');
+    expect(findCategory(list, 'PWODWI LAKAY')?.name).toBe('Pwodwi  lakay');
+    expect(findCategory(list, 'manje bebe')?.name).toBe('Manje bebè');
+    expect(findCategory(list, 'Bwa')).toBeUndefined();
+    expect(findCategory(list, '')).toBeUndefined();
+  });
+
   it('computes the margin on the price without tax', () => {
     expect(marginPct(11_000, 7_000, 1000, true)).toBe(30);
     expect(marginPct(10_000, 7_000, 1000, false)).toBe(30);
