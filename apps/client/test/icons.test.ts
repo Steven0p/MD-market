@@ -21,7 +21,7 @@ const files = (dir: string): string[] =>
 describe('icons', () => {
   it('no emoji in the app sources or translations', () => {
     const found = files(SRC)
-      .filter((f) => !ALLOWED.has(relative(SRC, f)))
+      .filter((f) => !ALLOWED.has(relative(SRC, f).replaceAll('\\', '/')))
       .flatMap((f) =>
         readFileSync(f, 'utf8')
           .split('\n')
