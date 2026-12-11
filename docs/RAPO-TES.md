@@ -41,7 +41,7 @@ Yo kouri ak `npm test` nan rasin depo a. Chak fichye tès gen pwòp baz done pa 
 touche done magazen an. Tout tès sèvè yo pase tou sou yon vrè PostgreSQL 17 (`TEST_DATABASE_URL`). Gen yon tès
 sinkwonizasyon (de ekriti an menm tan) ki kouri sou PostgreSQL sèlman: sou PGlite li sote.
 
-Rezilta 11 desanm 2026: **289 tès, 289 pase, 0 echwe.**
+Rezilta 11 desanm 2026: **290 tès, 290 pase, 0 echwe.**
 
 | Pati | Fichye | Tès | Pase |
 |---|---|--:|--:|
@@ -64,8 +64,9 @@ Rezilta 11 desanm 2026: **289 tès, 289 pase, 0 echwe.**
 | | `vault` (done lokal chifre) | 8 | 8 |
 | | `refunds` | 7 | 7 |
 | | `icons` (pa gen emoji) | 2 | 2 |
+| | `effects` (yon ekran pa ka vin blanch akoz Chrome) | 1 | 1 |
 | | Entegrasyon ak vrè sèvè a: `sync`, `office`, `refunds` | 28 | 28 |
-| **Total** | | **289** | **289** |
+| **Total** | | **290** | **290** |
 
 Sa yo kouvri:
 

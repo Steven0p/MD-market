@@ -58,7 +58,9 @@ export function PaymentDialog({ onClose, onCompleted }: { onClose: () => void; o
   const isUsd = TENDERS[tender].currency === 'USD';
   const remainingIn = isUsd ? htgToUsd(summary.remaining, settings.usdRate) : summary.remaining;
   const [amount, setAmount] = useState<number | null>(remainingIn);
-  useEffect(() => setAmount(remainingIn), [tender, remainingIn]);
+  useEffect(() => {
+    setAmount(remainingIn);
+  }, [tender, remainingIn]);
 
   useEffect(() => {
     if (customer) void customerBalance(db, customer).then(setBalance);

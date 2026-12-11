@@ -101,7 +101,9 @@ function StockLevels() {
   const [belowMin, setBelowMin] = useState(false);
   const [page, setPage] = useState(1);
   const [moving, setMoving] = useState<StockRow | null>(null);
-  useEffect(() => setPage(1), [q, categoryId, belowMin]);
+  useEffect(() => {
+    setPage(1);
+  }, [q, categoryId, belowMin]);
 
   const categories = useRemote(listCategories, []);
   const stock = useRemote(
@@ -384,7 +386,9 @@ function CountSheet({ onDone }: { onDone: (inventoryId: string | null) => void }
   // When the count taken up again was last changed, and the products whose stock has moved since.
   const [resumed, setResumed] = useState(Object.keys(cells).length > 0 ? count.at : null);
   const [moved, setMoved] = useState<string[]>([]);
-  useEffect(() => saveCount(userId, count), [userId, count]);
+  useEffect(() => {
+    saveCount(userId, count);
+  }, [userId, count]);
   const checked = useRef(false);
   useEffect(() => {
     if (!rows.data || checked.current) return;

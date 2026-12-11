@@ -19,6 +19,7 @@ import { StockPage } from './StockPage.tsx';
 import { UsersPage } from './UsersPage.tsx';
 import { Icon } from '../../ui/Icon.tsx';
 import { BrandMark } from '../../ui/Brand.tsx';
+import { CrashGuard } from '../../ui/CrashGuard.tsx';
 
 /** The back-office needs the person's password once (the PIN never reaches the server, SPEC §10). */
 function OfficeLogin() {
@@ -101,7 +102,10 @@ export function OfficeScreen() {
   const canSell = useApp((s) => s.device !== null) && can(user.role, 'sale.create');
   // Under 1024 px the sections are a strip that scrolls sideways: keep the current one in view.
   const current = useRef<HTMLButtonElement>(null);
-  useEffect(() => current.current?.scrollIntoView({ block: 'nearest', inline: 'center' }), [section, office]);
+  useEffect(() => {
+    // Never returned: Chrome's scroll methods give a Promise, which React would call as the effect's cleanup.
+    void current.current?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }, [section, office]);
 
   return (
     <div className="flex h-full flex-col">
@@ -142,6 +146,8 @@ export function OfficeScreen() {
           </nav>
           <main className="min-h-0 min-w-0 flex-1 overflow-y-auto p-3 sm:p-4 lg:p-6">
             <OfficeNav.Provider value={go}>
+            {/* A page that fails leaves the menu usable; another section starts afresh. */}
+            <CrashGuard key={section}>
             {section === 'products' && <ProductsPage />}
             {section === 'stock' && <StockPage />}
             {section === 'purchases' && <PurchasesPage />}
@@ -151,6 +157,7 @@ export function OfficeScreen() {
             {section === 'customers' && <CustomersPage />}
             {section === 'devices' && <DevicesPage />}
             {section === 'audit' && <AuditPage />}
+            </CrashGuard>
             </OfficeNav.Provider>
           </main>
         </div>

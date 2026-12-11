@@ -59,7 +59,7 @@ export function Tabs<T extends string>({ value, onChange, tabs }: { value: T; on
             e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'center' });
           }}
           className={cx(
-            '-mb-px shrink-0 border-b-2 px-4 py-2.5 text-sm font-semibold',
+            'shrink-0 border-b-2 px-4 py-2.5 text-sm font-semibold',
             value === tab.id ? 'border-brand-600 text-brand-700' : 'border-transparent text-slate-500 hover:text-slate-800',
           )}
         >

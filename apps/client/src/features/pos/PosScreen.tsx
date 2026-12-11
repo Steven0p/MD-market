@@ -67,7 +67,10 @@ export function PosScreen() {
 
   // Small screens show a few lines of the cart: keep the one just scanned in view.
   const selectedRef = useRef<HTMLLIElement>(null);
-  useEffect(() => selectedRef.current?.scrollIntoView({ block: 'nearest' }), [cart.selectedId, cart.lines, cartOpen]);
+  useEffect(() => {
+    // Never returned: Chrome's scroll methods give a Promise, which React would call as the effect's cleanup.
+    void selectedRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [cart.selectedId, cart.lines, cartOpen]);
 
   useEffect(() => {
     if (!notice) return;

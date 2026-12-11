@@ -45,7 +45,9 @@ export function ProductsPage() {
   const [managingCategories, setManagingCategories] = useState(false);
   const [importing, setImporting] = useState(false);
 
-  useEffect(() => setPage(1), [q, categoryId, status]);
+  useEffect(() => {
+    setPage(1);
+  }, [q, categoryId, status]);
   const categories = useRemote(listCategories, []);
   const products = useRemote(
     (s) =>
